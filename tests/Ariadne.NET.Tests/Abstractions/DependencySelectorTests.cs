@@ -133,6 +133,32 @@ public sealed class DependencySelectorTests
         Exception(Ex(only: nested)).IsValid.Should().Be(expected, because: $"'{name}' alone in onlyDependsOn of an exception");
     }
 
+    public static TheoryData<string> SelectorCollections()
+    {
+        var data = new TheoryData<string>();
+        foreach (var property in typeof(TargetSelector).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() == typeof(IList<>))
+            {
+                data.Add(property.Name);
+            }
+        }
+
+        return data;
+    }
+
+    // A null collection in the nested selector is reported as invalid, not thrown as a NullReferenceException.
+    [Theory]
+    [MemberData(nameof(SelectorCollections))]
+    public void Null_collection_in_dependency_selector_is_invalid(string name)
+    {
+        var nested = Ns("Shop.**");
+        typeof(TargetSelector).GetProperty(name)!.SetValue(nested, null);
+
+        Selector(new TargetSelector { DependsOn = nested }).IsValid.Should().BeFalse(because: $"'{name}' is null in dependsOn");
+        Exception(Ex(only: nested)).IsValid.Should().BeFalse(because: $"'{name}' is null in onlyDependsOn of an exception");
+    }
+
     private static object SampleValue(Type type, string name) => type switch
     {
         _ when type == typeof(IList<string>) => string.Equals(name, "Accessibility", StringComparison.Ordinal) ? ["public"] : new List<string> { "Shop.**" },

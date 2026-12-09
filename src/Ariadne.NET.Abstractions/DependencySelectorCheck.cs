@@ -12,6 +12,12 @@ internal static class DependencySelectorCheck
 
     public static bool IsValid(TargetSelector nested)
     {
+        // A null collection fails the nested selector's own NotNull rule; reading its count here would throw first.
+        if (HasNullCollection(nested))
+        {
+            return false;
+        }
+
         if (nested.Members.Count > 0 || nested.DependsOn is not null || nested.OnlyDependsOn is not null)
         {
             return false;
@@ -36,4 +42,10 @@ internal static class DependencySelectorCheck
 
         return new TargetSelectorValidator(new AttributeArgumentMatchValidator()).Validate(nested).IsValid;
     }
+
+    private static bool HasNullCollection(TargetSelector nested) =>
+        nested.Layers is null || nested.Namespaces is null || nested.Assemblies is null || nested.Types is null
+        || nested.BaseTypes is null || nested.Interfaces is null || nested.Attributes is null || nested.AttributeArguments is null
+        || nested.OnlyAttributes is null || nested.Members is null || nested.Names is null || nested.Kinds is null
+        || nested.Accessibility is null || nested.AssignableTo is null;
 }
