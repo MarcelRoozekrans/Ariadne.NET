@@ -4,6 +4,10 @@ This file provides guidance to coding agents when working with code in this repo
 
 A pattern-agnostic architecture governance engine for .NET. Architecture patterns (clean, hexagonal, CQRS, …) are declarative YAML **rule packs**; the engine resolves and merges them, then uses them to generate correctly placed C# components (Roslyn) and to validate existing solutions (semantic type graph). Core principle: *AI generates behavior, the engine governs structure.* Five NuGet packages ship from it: `Ariadne.NET`, `Ariadne.NET.Abstractions`, `Ariadne.NET.Workspaces`, `Ariadne.NET.Testing` and the `ariadne` dotnet tool `Ariadne.NET.Cli`.
 
+## Product-line standards
+
+This repository is part of a .NET product line. Read the [product-line standards](https://github.com/MarcelRoozekrans/product-line/blob/main/standards.md) before changing anything: they hold the rules for every product, including how to build (a failing test first, the cause before a fix, build and test output before calling work done) and what may appear in commits, pull requests and issues. Build sessions do not use superpowers. This file adds what is specific to this repository.
+
 ## Layout
 
 ### Projects
@@ -19,7 +23,7 @@ A pattern-agnostic architecture governance engine for .NET. Architecture pattern
 
 ### Outside src/
 
-- `tools/release/` holds `inspect_packages.py` with its unit tests and the `consumer` and `testing-consumer` sample programs that CI's `pack-validate` job builds against the packed local feed. `tools/perf/Ariadne.NET.Perf` is the load and check benchmark, part of the solution but not packed.
+- `tools/release/` holds `inspect_packages.py`, which also runs `scripts/check-embedded-pdb/check-embedded-pdb.cs` over every packed Ariadne DLL, with the prefix pinned to `git rev-parse HEAD`, with its unit tests and the `consumer` and `testing-consumer` sample programs that CI's `pack-validate` job builds against the packed local feed. `tools/perf/Ariadne.NET.Perf` is the load and check benchmark, part of the solution but not packed.
 - `examples/github-actions/` holds the example consumer workflows that CI's `fail-the-build` job mirrors.
 
 ## Architecture
