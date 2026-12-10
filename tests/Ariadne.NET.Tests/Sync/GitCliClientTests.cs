@@ -18,8 +18,13 @@ public sealed class GitCliClientTests : IDisposable
         Directory.CreateDirectory(_root);
         var services = new ServiceCollection();
 
-        // Production attempts with a 1 ms backoff, so the failing case stays fast.
-        services.AddSingleton(new GitClientResiliencePolicies { Retry = new RetryPolicy(3, 1, false, 0) });
+        // Production attempts and per-attempt timeout with a 1 ms backoff, so the failing case stays fast and a git
+        // process that stalls on a loaded runner is retried as it would be in production.
+        var production = new GitClientResiliencePolicies().Retry;
+        services.AddSingleton(new GitClientResiliencePolicies
+        {
+            Retry = new RetryPolicy(production.MaxAttempts, 1, false, production.PerAttemptTimeoutMs),
+        });
         services.AddAriadneNETServices();
         _provider = services.BuildServiceProvider();
     }
