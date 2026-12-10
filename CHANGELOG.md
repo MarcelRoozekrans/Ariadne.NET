@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.6](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.5...v0.9.6) (2026-12-10)
+
+
+### Features
+
+* select types by attribute arguments and attribute allow-lists ([#144](https://github.com/MarcelRoozekrans/Ariadne.NET/issues/144)) ([8ecb82f](https://github.com/MarcelRoozekrans/Ariadne.NET/commit/8ecb82fd5d62f7238cd97eb4a7f226ace3fbad19))
+
 ## [0.9.5](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.4...v0.9.5) (2026-11-17)
 
 
