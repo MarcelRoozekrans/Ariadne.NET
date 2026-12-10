@@ -104,6 +104,32 @@ public sealed class GitCliClientTests : IDisposable
         File.Exists(leftover).Should().BeFalse();
     }
 
+    /// <summary>
+    /// A git that outlives its attempt is killed with everything it started: the alias runs a shell that would write
+    /// the marker after a few seconds, and the marker never appears.
+    /// </summary>
+    [Fact]
+    public async Task GitThatOutlivesItsAttempt_IsKilledWithItsChildren()
+    {
+        var marker = Path.Combine(_root, "stall-finished").Replace('\\', '/');
+        var services = new ServiceCollection();
+        services.AddSingleton(new GitClientResiliencePolicies
+        {
+            Retry = new RetryPolicy(1, 1, false, 200),
+            Timeout = new TimeoutPolicy(10_000),
+        });
+        services.AddAriadneNETServices();
+        using var provider = services.BuildServiceProvider();
+
+        var result = await provider.GetRequiredService<IGitClient>()
+            .RunAsync(["-c", $"alias.stall=!sleep 3 && touch '{marker}'", "stall"], CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.InnerException.Should().BeAssignableTo<OperationCanceledException>();
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        File.Exists(marker).Should().BeFalse("the shell git started must be killed with it");
+    }
+
     private async Task<ImportSyncOutcome> SyncAsync(string url)
     {
         var manifest = new ImportsManifest
