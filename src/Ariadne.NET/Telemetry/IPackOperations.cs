@@ -25,7 +25,7 @@ internal interface IPackOperations
     /// <summary>Parses and checks a rule pack held in <paramref name="yaml"/>.</summary>
     [Trace(LoadSpan, ErrorWhen = "IsFailure")]
     [TraceTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
-    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180 })]
+    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180, 300 })]
     [MetricTagConstant(Operation, LoadOperation)]
     [MetricTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
     Result<RulePack, AriadneError> LoadFromString(string yaml);
@@ -33,7 +33,7 @@ internal interface IPackOperations
     /// <summary>Reads, parses and checks the rule pack at <paramref name="filePath"/>.</summary>
     [Trace(LoadSpan, ErrorWhen = "IsFailure")]
     [TraceTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
-    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180 })]
+    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180, 300 })]
     [MetricTagConstant(Operation, LoadOperation)]
     [MetricTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
     Result<RulePack, AriadneError> LoadFromFile(string filePath);
@@ -41,7 +41,7 @@ internal interface IPackOperations
     /// <summary>Returns the built-in pack <paramref name="name"/> from <paramref name="catalog"/>, loading it on first use.</summary>
     [Trace(GetPackSpan, ErrorWhen = "IsFailure")]
     [TraceTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
-    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180 })]
+    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180, 300 })]
     [MetricTagConstant(Operation, GetPackOperation)]
     [MetricTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
     Result<RulePack, AriadneError> GetPack([TraceTag(PackName)] string name, BuiltinPackCatalog catalog);
@@ -49,7 +49,7 @@ internal interface IPackOperations
     /// <summary>Resolves <paramref name="userPack"/>'s <c>extends</c> references and merges them under it.</summary>
     [Trace(ResolveSpan, ErrorWhen = "IsFailure")]
     [TraceTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
-    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180 })]
+    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180, 300 })]
     [MetricTagConstant(Operation, ResolveOperation)]
     [MetricTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
     Result<RulePack, AriadneError> Resolve(

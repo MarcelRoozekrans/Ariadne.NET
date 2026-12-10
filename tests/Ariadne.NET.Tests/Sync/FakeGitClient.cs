@@ -12,4 +12,7 @@ internal sealed class FakeGitClient(FakeGitScript script) : IGitClient
 {
     public ValueTask<Result<string, ResilienceError>> RunAsync(IReadOnlyList<string> arguments, CancellationToken ct) =>
         script.RunAsync(arguments, ct);
+
+    public ValueTask<Result<string, ResilienceError>> CloneAsync(string url, string tag, string destination, CancellationToken ct) =>
+        script.CloneAsync(url, tag, destination, ct);
 }

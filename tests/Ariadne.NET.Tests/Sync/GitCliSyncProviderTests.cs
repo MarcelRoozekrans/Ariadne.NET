@@ -427,8 +427,8 @@ public class GitCliSyncProviderTests
             result.IsSuccess.Should().BeTrue();
             git.Invocations.Should().HaveCount(2);
             git.Invocations[0].Should().Equal("ls-remote", "--tags", "--", url);
-            git.Invocations[1].Take(8).Should().Equal("clone", "--depth", "1", "--branch", "v1.0.0", "--single-branch", "--", url);
-            git.Invocations[1].Should().HaveCount(9, "the clone target is the only argument after the url");
+            git.Invocations[1].Take(3).Should().Equal("clone", url, "v1.0.0");
+            git.Invocations[1].Should().HaveCount(4, "the clone destination is the only other value");
         }
         finally
         {

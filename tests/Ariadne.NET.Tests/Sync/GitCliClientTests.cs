@@ -20,10 +20,11 @@ public sealed class GitCliClientTests : IDisposable
 
         // Production attempts and per-attempt timeout with a 1 ms backoff, so the failing case stays fast and a git
         // process that stalls on a loaded runner is retried as it would be in production.
-        var production = new GitClientResiliencePolicies().Retry;
+        var production = new GitClientResiliencePolicies();
         services.AddSingleton(new GitClientResiliencePolicies
         {
-            Retry = new RetryPolicy(production.MaxAttempts, 1, false, production.PerAttemptTimeoutMs),
+            Retry = new RetryPolicy(production.Retry.MaxAttempts, 1, false, production.Retry.PerAttemptTimeoutMs),
+            CloneAsyncRetry = new RetryPolicy(production.CloneAsyncRetry.MaxAttempts, 1, false, production.CloneAsyncRetry.PerAttemptTimeoutMs),
         });
         services.AddAriadneNETServices();
         _provider = services.BuildServiceProvider();
@@ -80,6 +81,27 @@ public sealed class GitCliClientTests : IDisposable
         outcome.Result.Error.Code.Should().Be(AriadneErrorCode.Unavailable);
         outcome.Result.Error.Detail.Should().StartWith($"git ls-remote --tags -- \"{url}\" failed with exit code ");
         File.Exists(marker).Should().BeFalse("the template option must never reach git as an option");
+    }
+
+    /// <summary>
+    /// A clone attempt that was killed leaves a partial clone, which git refuses to clone into; the next attempt must
+    /// start from an empty destination. git's read-only object files are part of what is left.
+    /// </summary>
+    [Fact]
+    public async Task Clone_IntoWhatAKilledAttemptLeft_StartsAfresh_AndSucceeds()
+    {
+        var repo = CreateTaggedRepository("src");
+        var destination = Path.Combine(_root, "clone");
+        var leftover = Path.Combine(destination, ".git", "objects", "pack", "leftover.pack");
+        Directory.CreateDirectory(Path.GetDirectoryName(leftover)!);
+        File.WriteAllText(leftover, "partial");
+        File.SetAttributes(leftover, FileAttributes.ReadOnly);
+
+        var cloned = await _provider.GetRequiredService<IGitClient>().CloneAsync(repo, "v1.0.0", destination, CancellationToken.None);
+
+        cloned.IsSuccess.Should().BeTrue(cloned.IsFailure ? cloned.Error.Reason : null);
+        File.Exists(Path.Combine(destination, "pack.yaml")).Should().BeTrue();
+        File.Exists(leftover).Should().BeFalse();
     }
 
     private async Task<ImportSyncOutcome> SyncAsync(string url)

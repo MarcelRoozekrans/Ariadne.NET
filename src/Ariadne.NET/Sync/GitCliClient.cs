@@ -13,9 +13,28 @@ namespace Ariadne.NET.Sync;
 /// </summary>
 internal sealed class GitCliClient : IGitClient
 {
-    public async ValueTask<Result<string, ResilienceError>> RunAsync(IReadOnlyList<string> arguments, CancellationToken ct)
+    public ValueTask<Result<string, ResilienceError>> RunAsync(IReadOnlyList<string> arguments, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(arguments);
+        return RunGitAsync(arguments, ct);
+    }
+
+    public ValueTask<Result<string, ResilienceError>> CloneAsync(string url, string tag, string destination, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        ArgumentNullException.ThrowIfNull(tag);
+        ArgumentException.ThrowIfNullOrEmpty(destination);
+
+        // An earlier attempt that was killed can leave a partial clone, which git refuses to clone into.
+        // The proxy starts the next attempt only after that attempt's process tree was killed.
+        DeleteDirectory(destination);
+
+        // "--" ends git's options, so the url is read as the repository even if it looks like an option.
+        return RunGitAsync(["clone", "--depth", "1", "--branch", tag, "--single-branch", "--", url, destination], ct);
+    }
+
+    private static async ValueTask<Result<string, ResilienceError>> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken ct)
+    {
 
         using var process = new Process();
         process.StartInfo = new ProcessStartInfo
@@ -72,11 +91,31 @@ internal sealed class GitCliClient : IGitClient
         try
         {
             process.Kill(entireProcessTree: true);
+
+            // Kill only signals; wait so that the next attempt does not race a git that is still writing.
+            process.WaitForExit(TimeSpan.FromSeconds(10));
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or AggregateException or NotSupportedException)
         {
             // The process exited on its own, or could not be killed; either way the cancellation still stands.
         }
+    }
+
+    /// <summary>Removes <paramref name="path"/> if it exists, clearing the read-only flag git sets on its objects.</summary>
+    private static void DeleteDirectory(string path)
+    {
+        if (!Directory.Exists(path))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        {
+            // Directory.Delete refuses read-only files on Windows.
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+
+        Directory.Delete(path, recursive: true);
     }
 
     /// <summary>Quotes an argument that holds whitespace or quotes, so the echoed command shows where each argument ends.</summary>

@@ -21,7 +21,7 @@ internal interface ISyncOperations
     /// <summary>Fetches <paramref name="import"/> into <paramref name="cacheDir"/> with <paramref name="git"/>.</summary>
     [Trace(SyncImportSpan, ErrorWhen = "IsFailure")]
     [TraceTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
-    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180 })]
+    [Histogram(OperationDuration, Unit = Seconds, Buckets = new[] { 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 180, 300 })]
     [MetricTagConstant(Operation, SyncImportOperation)]
     [MetricTagFromResult(ErrorCode, "Error.Code", When = "IsFailure")]
     Task<Result<SyncedImport, AriadneError>> SyncImportAsync(
