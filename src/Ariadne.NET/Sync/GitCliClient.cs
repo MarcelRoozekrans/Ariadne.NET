@@ -101,7 +101,10 @@ internal sealed class GitCliClient : IGitClient
         }
     }
 
-    /// <summary>Removes <paramref name="path"/> if it exists, clearing the read-only flag git sets on its objects.</summary>
+    /// <summary>
+    /// Removes <paramref name="path"/> if it exists, clearing the read-only flag git sets on its objects. Links are
+    /// neither followed nor changed: Directory.Delete removes a link itself, never what it points at.
+    /// </summary>
     private static void DeleteDirectory(string path)
     {
         if (!Directory.Exists(path))
@@ -109,7 +112,13 @@ internal sealed class GitCliClient : IGitClient
             return;
         }
 
-        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        var ownFilesOnly = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = false,
+        };
+        foreach (var file in Directory.EnumerateFiles(path, "*", ownFilesOnly))
         {
             // Directory.Delete refuses read-only files on Windows.
             File.SetAttributes(file, FileAttributes.Normal);

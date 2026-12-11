@@ -129,7 +129,7 @@ flowchart TD
 - Throws `InvalidOperationException` on a non-zero exit code, with git's stderr in the message
 - Kills git when the call is cancelled or times out
 - Uses the caller's git credentials (SSH keys, credential managers)
-- The container hands `GitCliSyncProvider` the generated ZeroAlloc.Resilience proxy around `GitCliClient`: up to 3 attempts with a 500 ms exponential backoff, and a 60 s timeout over the whole command. The proxy returns a thrown exception, a timeout or exhausted retries as a `ResilienceError`, which the provider reports as Unavailable. A caller's cancellation propagates as `OperationCanceledException` and is not retried.
+- The container hands `GitCliSyncProvider` the generated ZeroAlloc.Resilience proxy around `GitCliClient`: up to 3 attempts with a 500 ms exponential backoff. Each attempt has its own time bound, so a git that stalls is killed and retried: `ls-remote` gets 15 s per attempt inside a 60 s total, and a clone gets 60 s per attempt inside a 185 s total. Every clone attempt starts from an empty destination, so a retry never meets what a killed attempt left. The proxy returns a thrown exception, a timeout or exhausted retries as a `ResilienceError`, which the provider reports as Unavailable. A caller's cancellation propagates as `OperationCanceledException` and is not retried.
 
 ## SyncOrchestrator
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using Ariadne.NET.Abstractions;
 using Ariadne.NET.Sync;
 using FluentAssertions;
@@ -105,29 +106,62 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     /// <summary>
-    /// A git that outlives its attempt is killed with everything it started: the alias runs a shell that would write
-    /// the marker after a few seconds, and the marker never appears.
+    /// A killed attempt can leave a link to a directory outside the clone. Clearing the next attempt's destination
+    /// removes the link without following it, so read-only files behind it keep their mode and their content.
+    /// </summary>
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Clone_IntoALeftoverLinkToOutside_RemovesTheLink_AndLeavesTheTargetAlone()
+    {
+        var repo = CreateTaggedRepository("src");
+        var outside = Path.Combine(_root, "outside");
+        Directory.CreateDirectory(outside);
+        var protectedFile = Path.Combine(outside, "keep.txt");
+        File.WriteAllText(protectedFile, "keep");
+        File.SetUnixFileMode(protectedFile, UnixFileMode.UserRead);
+        var destination = Path.Combine(_root, "clone");
+        Directory.CreateDirectory(Path.Combine(destination, ".git"));
+        Directory.CreateSymbolicLink(Path.Combine(destination, ".git", "linked"), outside);
+
+        var cloned = await _provider.GetRequiredService<IGitClient>().CloneAsync(repo, "v1.0.0", destination, CancellationToken.None);
+
+        cloned.IsSuccess.Should().BeTrue(cloned.IsFailure ? cloned.Error.Reason : null);
+        Directory.Exists(Path.Combine(destination, ".git", "linked")).Should().BeFalse();
+        File.ReadAllText(protectedFile).Should().Be("keep");
+        File.GetUnixFileMode(protectedFile).Should().Be(UnixFileMode.UserRead);
+        File.SetUnixFileMode(protectedFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    /// <summary>
+    /// A git that is cancelled is killed with everything it started. The alias starts a shell that marks itself
+    /// started, sleeps, then writes a finished marker. Cancellation waits for the started marker, so the shell is
+    /// running when git is killed; the finished marker staying absent past the sleep shows the shell died with git.
+    /// A process id would not do: under Git for Windows the shell reports an MSYS id, not a Windows one.
     /// </summary>
     [Fact]
-    public async Task GitThatOutlivesItsAttempt_IsKilledWithItsChildren()
+    public async Task CancelledGit_IsKilledWithTheShellItStarted()
     {
-        var marker = Path.Combine(_root, "stall-finished").Replace('\\', '/');
-        var services = new ServiceCollection();
-        services.AddSingleton(new GitClientResiliencePolicies
+        var started = Path.Combine(_root, "stall-started");
+        var finished = Path.Combine(_root, "stall-finished");
+        var alias = $"alias.stall=!touch '{ShellPath(started)}' && sleep 3 && touch '{ShellPath(finished)}'";
+        using var cts = new CancellationTokenSource();
+
+        var run = _provider.GetRequiredService<IGitClient>().RunAsync(["-c", alias, "stall"], cts.Token).AsTask();
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (!File.Exists(started) && !run.IsCompleted && DateTime.UtcNow < deadline)
         {
-            Retry = new RetryPolicy(1, 1, false, 200),
-            Timeout = new TimeoutPolicy(10_000),
-        });
-        services.AddAriadneNETServices();
-        using var provider = services.BuildServiceProvider();
+            await Task.Delay(20);
+        }
 
-        var result = await provider.GetRequiredService<IGitClient>()
-            .RunAsync(["-c", $"alias.stall=!sleep 3 && touch '{marker}'", "stall"], CancellationToken.None);
+        File.Exists(started).Should().BeTrue("the shell must be running before git is cancelled");
+        await cts.CancelAsync();
+        var act = () => run;
+        await act.Should().ThrowAsync<OperationCanceledException>();
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.InnerException.Should().BeAssignableTo<OperationCanceledException>();
         await Task.Delay(TimeSpan.FromSeconds(5));
-        File.Exists(marker).Should().BeFalse("the shell git started must be killed with it");
+        File.Exists(finished).Should().BeFalse("the shell git started must be killed with it");
+
+        static string ShellPath(string path) => path.Replace('\\', '/');
     }
 
     private async Task<ImportSyncOutcome> SyncAsync(string url)
