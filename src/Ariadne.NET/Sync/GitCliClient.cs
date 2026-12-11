@@ -29,8 +29,11 @@ internal sealed class GitCliClient : IGitClient
         // The proxy starts the next attempt only after that attempt's process tree was killed.
         DeleteDirectory(destination);
 
+        // "--no-hardlinks": a clone from a local path would otherwise share object files with the source, and clearing
+        // their read-only flag above would change the source repository too.
         // "--" ends git's options, so the url is read as the repository even if it looks like an option.
-        return RunGitAsync(["clone", "--depth", "1", "--branch", tag, "--single-branch", "--", url, destination], ct);
+        return RunGitAsync(
+            ["clone", "--depth", "1", "--branch", tag, "--single-branch", "--no-hardlinks", "--", url, destination], ct);
     }
 
     private static async ValueTask<Result<string, ResilienceError>> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken ct)

@@ -106,6 +106,31 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     /// <summary>
+    /// A clone from a local path must not share object files with the source: clearing a leftover clone resets the
+    /// read-only flag on its objects, which on a hardlinked object would change the source repository as well.
+    /// </summary>
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task CloneFromALocalPath_SharesNoObjects_SoClearingItLeavesTheSourceAlone()
+    {
+        var repo = CreateTaggedRepository("src");
+        var sourceObjects = Directory.EnumerateFiles(Path.Combine(repo, ".git", "objects"), "*", SearchOption.AllDirectories)
+            .Where(f => !f.Contains("info", StringComparison.Ordinal) && !f.Contains("pack", StringComparison.Ordinal))
+            .ToList();
+        sourceObjects.Should().NotBeEmpty();
+        var modes = sourceObjects.ToDictionary(f => f, File.GetUnixFileMode, StringComparer.Ordinal);
+        var destination = Path.Combine(_root, "clone");
+        var git = _provider.GetRequiredService<IGitClient>();
+
+        // The first clone stands in for an attempt that left its destination behind; the second clears it.
+        (await git.CloneAsync(repo, "v1.0.0", destination, CancellationToken.None)).IsSuccess.Should().BeTrue();
+        var cloned = await git.CloneAsync(repo, "v1.0.0", destination, CancellationToken.None);
+
+        cloned.IsSuccess.Should().BeTrue(cloned.IsFailure ? cloned.Error.Reason : null);
+        sourceObjects.Select(File.GetUnixFileMode).Should().Equal(sourceObjects.Select(f => modes[f]));
+    }
+
+    /// <summary>
     /// A killed attempt can leave a link to a directory outside the clone. Clearing the next attempt's destination
     /// removes the link without following it, so read-only files behind it keep their mode and their content.
     /// </summary>
