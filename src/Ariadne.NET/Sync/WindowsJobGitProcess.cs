@@ -143,17 +143,21 @@ internal static partial class WindowsJobGitProcess
             name, PipeDirection.In, maxNumberOfServerInstances: 1, PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, PipeBufferSize, PipeBufferSize);
         SafeFileHandle? child = null;
+        var connected = false;
         try
         {
             child = OpenInheritable(@"\\.\pipe\" + name, GenericWrite | FileReadAttributes, share: 0);
             parent.WaitForConnection(); // returns at once: the child's end is connected already
+            connected = true;
             return (parent, child);
         }
-        catch
+        finally
         {
-            child?.Dispose();
-            parent.Dispose();
-            throw;
+            if (!connected)
+            {
+                child?.Dispose();
+                parent.Dispose();
+            }
         }
     }
 
@@ -164,14 +168,19 @@ internal static partial class WindowsJobGitProcess
     {
         var attributes = new SecurityAttributes { Length = (uint)Marshal.SizeOf<SecurityAttributes>(), InheritHandle = 1 };
         var handle = CreateFileW(path, access, share, ref attributes, OpenExisting, 0, 0);
-        if (handle.IsInvalid)
+        var opened = !handle.IsInvalid;
+        try
         {
-            var lastError = Marshal.GetLastPInvokeError();
-            handle.Dispose();
-            throw new Win32Exception(lastError);
+            ThrowIfFailed(opened);
+            return handle;
         }
-
-        return handle;
+        finally
+        {
+            if (!opened)
+            {
+                handle.Dispose();
+            }
+        }
     }
 
     private static void Terminate(SafeJobHandle job)
