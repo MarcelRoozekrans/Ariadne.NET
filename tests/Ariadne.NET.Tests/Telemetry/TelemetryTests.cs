@@ -34,7 +34,11 @@ public sealed class TelemetryTests : IDisposable
         var services = new ServiceCollection();
 
         // A 1 ms backoff keeps the retry test fast; registered first, so the generated TryAddSingleton keeps it.
-        services.AddSingleton(new GitClientResiliencePolicies { Retry = new RetryPolicy(3, 1, false, 0) });
+        services.AddSingleton(new GitClientResiliencePolicies
+        {
+            Retry = new RetryPolicy(3, 1, false, 0),
+            CloneAsyncRetry = new RetryPolicy(3, 1, false, 0),
+        });
         services.AddAriadneNETServices();
 
         // The container builds the resilience proxy around the fake instead of GitCliClient.

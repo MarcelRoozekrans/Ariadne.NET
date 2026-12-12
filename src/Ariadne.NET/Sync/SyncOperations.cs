@@ -91,9 +91,7 @@ internal sealed class SyncOperations : ISyncOperations
         try
         {
             Directory.CreateDirectory(stagingDir);
-            var cloned = await git.RunAsync(
-                ["clone", "--depth", "1", "--branch", tag, "--single-branch", "--", import.Url, cloneDir],
-                ct).ConfigureAwait(false);
+            var cloned = await git.CloneAsync(import.Url, tag, cloneDir, ct).ConfigureAwait(false);
             if (cloned.IsFailure)
             {
                 return UnitResult<AriadneError>.Failure(GitUnavailable(import, cloned.Error));

@@ -24,9 +24,13 @@ public sealed class GitClientResilienceTests : IDisposable
 
     public GitClientResilienceTests()
     {
-        // Same attempts as production, but a 1 ms backoff so the retry tests stay fast.
+        // Same attempts as production, but a 1 ms backoff and no per-attempt timeout so the retry tests stay fast.
         // Production policies are asserted in DefaultPolicies_AreTheProductionValues.
-        _provider = BuildProvider(new GitClientResiliencePolicies { Retry = new RetryPolicy(3, 1, false, 0) });
+        _provider = BuildProvider(new GitClientResiliencePolicies
+        {
+            Retry = new RetryPolicy(3, 1, false, 0),
+            CloneAsyncRetry = new RetryPolicy(3, 1, false, 0),
+        });
     }
 
     private ServiceProvider BuildProvider(GitClientResiliencePolicies policies)
@@ -75,7 +79,71 @@ public sealed class GitClientResilienceTests : IDisposable
         var policies = provider.GetRequiredService<GitClientResiliencePolicies>();
         policies.Retry.MaxAttempts.Should().Be(3);
         policies.Retry.BackoffMs.Should().Be(500);
+        policies.Retry.PerAttemptTimeoutMs.Should().Be(15_000);
         policies.Timeout.TotalMs.Should().Be(60_000);
+        policies.CloneAsyncRetry.MaxAttempts.Should().Be(3);
+        policies.CloneAsyncRetry.BackoffMs.Should().Be(500);
+        policies.CloneAsyncRetry.PerAttemptTimeoutMs.Should().Be(60_000, "one clone attempt keeps the minute a whole clone had");
+        policies.CloneAsyncTimeout.TotalMs.Should().Be(185_000);
+    }
+
+    [Fact]
+    public void DefaultPolicies_FitEveryAttemptAndItsBackoffInsideTheTotalTimeout()
+    {
+        var policies = new GitClientResiliencePolicies();
+
+        WorstCaseMs(policies.Retry).Should().BeLessThan(policies.Timeout.TotalMs, "a stalled attempt must leave room for the retries after it");
+        WorstCaseMs(policies.CloneAsyncRetry).Should().BeLessThan(policies.CloneAsyncTimeout.TotalMs, "a stalled clone must leave room for the retries after it");
+
+        static long WorstCaseMs(RetryPolicy retry) =>
+            Enumerable.Range(0, retry.MaxAttempts - 1).Sum(retry.GetBackoffMs) + ((long)retry.MaxAttempts * retry.PerAttemptTimeoutMs);
+    }
+
+    [Fact]
+    public async Task FirstCloneAttemptStalls_IsCancelledByThePerAttemptTimeout_AndTheRetrySucceeds()
+    {
+        _git.BeforeClone = (attempt, ct) =>
+        {
+            if (attempt == 1)
+            {
+                ct.WaitHandle.WaitOne();
+                ct.ThrowIfCancellationRequested();
+            }
+        };
+        using var provider = BuildProvider(new GitClientResiliencePolicies
+        {
+            Retry = new RetryPolicy(3, 1, false, 0),
+            CloneAsyncRetry = new RetryPolicy(3, 1, false, 50),
+        });
+
+        var outcomes = await provider.GetRequiredService<ISyncOrchestrator>()
+            .SyncAllAsync(Manifest, _cacheDir, noCache: true);
+
+        outcomes[0].Result.IsSuccess.Should().BeTrue(outcomes[0].Result.IsFailure ? outcomes[0].Result.Error.Detail : null);
+        _git.CloneCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task FirstAttemptStalls_IsCancelledByThePerAttemptTimeout_AndTheRetrySucceeds()
+    {
+        _git.LsRemote = (attempt, ct) =>
+        {
+            if (attempt == 1)
+            {
+                // A git process that never finishes; only the per-attempt timeout ends it.
+                ct.WaitHandle.WaitOne();
+                ct.ThrowIfCancellationRequested();
+            }
+
+            return FakeGitScript.Tags;
+        };
+        using var provider = BuildProvider(new GitClientResiliencePolicies { Retry = new RetryPolicy(3, 1, false, 50) });
+
+        var outcomes = await provider.GetRequiredService<ISyncOrchestrator>()
+            .SyncAllAsync(Manifest, _cacheDir, noCache: true);
+
+        outcomes[0].Result.IsSuccess.Should().BeTrue(outcomes[0].Result.IsFailure ? outcomes[0].Result.Error.Detail : null);
+        _git.LsRemoteCalls.Should().Be(2);
     }
 
     [Fact]

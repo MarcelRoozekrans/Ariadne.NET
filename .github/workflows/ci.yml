@@ -30,7 +30,8 @@ permissions:
 jobs:
   # Builds and tests on Linux and Windows. fail-fast is off so both legs always finish: the two platforms fail for
   # different reasons, and cancelling the Windows leg the moment Linux goes red hides the failure only Windows shows.
-  # Coverage is measured on the Linux leg only, because ci-baseline's coverage gate runs on Linux runners only.
+  # Both legs measure coverage; ci-baseline's coverage gate runs on the Linux leg only, because it runs on Linux runners
+  # only, and codecov-upload sends both legs' reports to Codecov, so code that runs only on Windows counts as covered.
   build:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -39,7 +40,6 @@ jobs:
         os: [ ubuntu-latest, windows-latest ]
     permissions:
       contents: read
-      id-token: write   # Codecov upload via OIDC, no token secret
 
     steps:
       - uses: actions/checkout@v7
@@ -78,21 +78,48 @@ jobs:
         with:
           reports: test-results/**/coverage.cobertura.xml
 
-      - name: Upload coverage to Codecov
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
-        uses: codecov/codecov-action@v7
-        with:
-          use_oidc: true
-          files: test-results/**/coverage.cobertura.xml
-          disable_search: true   # only the files above, not every *.xml the search finds
-          fail_ci_if_error: false
-
       - name: Upload test results
         uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results-${{ matrix.os }}
           path: ./test-results
+
+  # One Codecov upload with the reports of both legs. With one upload per leg, Codecov would post codecov/project as soon
+  # as the faster leg's report arrived and judge a partial report. The Windows leg covers the code that runs only on
+  # Windows, such as the job object git runs in.
+  codecov-upload:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write   # Codecov upload via OIDC, no token secret
+    steps:
+      - uses: actions/checkout@v7
+
+      # Each leg by its exact name: when a leg produced no results, for example because its build failed, the download
+      # fails and nothing is uploaded, rather than a report of one leg that counts the other leg's code as uncovered.
+      - name: Fetch the Linux test results
+        uses: actions/download-artifact@v8
+        with:
+          name: test-results-ubuntu-latest
+          path: coverage/ubuntu-latest
+
+      - name: Fetch the Windows test results
+        uses: actions/download-artifact@v8
+        with:
+          name: test-results-windows-latest
+          path: coverage/windows-latest
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          files: "coverage/**/coverage.cobertura.xml"
+          disable_search: true   # only the files above, not every *.xml the search finds
+          fail_ci_if_error: false
 
   aot-smoke:
     runs-on: ubuntu-latest
