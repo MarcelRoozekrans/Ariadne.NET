@@ -38,7 +38,28 @@ internal sealed class GitCliClient : IGitClient
 
     private static async ValueTask<Result<string, ResilienceError>> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken ct)
     {
+        // On Windows git runs inside a job object, the only way to reach every process it starts; see WindowsJobGitProcess.
+        var result = OperatingSystem.IsWindows()
+            ? await WindowsJobGitProcess.RunAsync(arguments, ct).ConfigureAwait(false)
+            : await RunWithProcessAsync(arguments, ct).ConfigureAwait(false);
 
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(UrlRedaction.Redact(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "git {0} failed with exit code {1}: {2}",
+                    string.Join(' ', arguments.Select(Quote)),
+                    result.ExitCode,
+                    result.Stderr.Trim())));
+        }
+
+        return Result<string, ResilienceError>.Success(result.Stdout);
+    }
+
+    /// <summary>Runs git as a child process; a cancelled git is killed with its process tree.</summary>
+    private static async Task<GitProcessResult> RunWithProcessAsync(IReadOnlyList<string> arguments, CancellationToken ct)
+    {
         using var process = new Process();
         process.StartInfo = new ProcessStartInfo
         {
@@ -66,19 +87,7 @@ internal sealed class GitCliClient : IGitClient
             await process.WaitForExitAsync(ct).ConfigureAwait(false);
             var stdout = await stdoutTask.ConfigureAwait(false);
             var stderr = await stderrTask.ConfigureAwait(false);
-
-            if (process.ExitCode != 0)
-            {
-                throw new InvalidOperationException(UrlRedaction.Redact(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "git {0} failed with exit code {1}: {2}",
-                        string.Join(' ', arguments.Select(Quote)),
-                        process.ExitCode,
-                        stderr.Trim())));
-            }
-
-            return Result<string, ResilienceError>.Success(stdout);
+            return new GitProcessResult(process.ExitCode, stdout, stderr);
         }
         catch (OperationCanceledException)
         {

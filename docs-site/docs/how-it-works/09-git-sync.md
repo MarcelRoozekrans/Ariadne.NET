@@ -122,12 +122,12 @@ flowchart TD
 
 **Git command execution (internal `IGitClient`):**
 
-- `GitCliClient` uses `System.Diagnostics.Process` with `UseShellExecute=false`, `CreateNoWindow=true`
+- `GitCliClient` uses `System.Diagnostics.Process` with `UseShellExecute=false`, `CreateNoWindow=true`; on Windows it starts git with `CreateProcessW` inside a job object instead, because Git for Windows runs shell commands through the MSYS2 runtime, whose processes a process-tree kill can miss
 - Passes every argument separately through `ProcessStartInfo.ArgumentList`, with `--` before the url, so a url with spaces, quotes or a leading `-` cannot add git options
 - Redirects stdout and stderr and reads both streams at once
 - Replaces the userinfo of any url in its error text with `***`, so `https://token@host/x` is reported as `https://***@host/x`
 - Throws `InvalidOperationException` on a non-zero exit code, with git's stderr in the message
-- Kills git when the call is cancelled or times out
+- Kills git when the call is cancelled or times out: the process tree on Linux and macOS, the whole job on Windows, which takes every process git started with it
 - Uses the caller's git credentials (SSH keys, credential managers)
 - The container hands `GitCliSyncProvider` the generated ZeroAlloc.Resilience proxy around `GitCliClient`: up to 3 attempts with a 500 ms exponential backoff. Each attempt has its own cancellation deadline, so a git that stalls is cancelled and retried: `ls-remote` is cancelled after 15 s per attempt or 60 s in total, and a clone after 60 s per attempt or 185 s in total. These are deadlines for cancelling, not completion times: killing git and its children and waiting for them to exit can add a few seconds. Before each clone attempt the client removes what an earlier attempt left in the destination; killing git is best effort, so a process that survived could still write there. Clones use `--no-hardlinks`, so that cleanup never touches the objects of a local source repository. The proxy returns a thrown exception, a timeout or exhausted retries as a `ResilienceError`, which the provider reports as Unavailable. A caller's cancellation propagates as `OperationCanceledException` and is not retried.
 

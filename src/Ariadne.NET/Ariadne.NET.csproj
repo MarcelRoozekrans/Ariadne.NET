@@ -9,6 +9,8 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The generated registration is internal; the public AddAriadneNETServices wraps it and adds the git client proxy. -->
     <ZeroAllocGeneratedAccessibility>Internal</ZeroAllocGeneratedAccessibility>
+    <!-- LibraryImport's generated marshalling stubs for the Windows job object around git are unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
