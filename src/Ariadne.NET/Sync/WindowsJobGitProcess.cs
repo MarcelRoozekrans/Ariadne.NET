@@ -83,7 +83,8 @@ internal static partial class WindowsJobGitProcess
         }
 
         using var exit = new ProcessWaitHandle(process);
-        using var drain = new CancellationTokenSource();
+        // The caller's cancellation also ends the reads; the grace below only adds a deadline once git has exited.
+        using var drain = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var stdoutTask = ReadAllAsync(output, drain.Token);
         var stderrTask = ReadAllAsync(error, drain.Token);
 
@@ -104,8 +105,12 @@ internal static partial class WindowsJobGitProcess
         Terminate(job);
         drain.CancelAfter(DrainGrace);
         ThrowIfFailed(GetExitCodeProcess(process, out var exitCode));
-        return new GitProcessResult(
-            unchecked((int)exitCode), await stdoutTask.ConfigureAwait(false), await stderrTask.ConfigureAwait(false));
+        var stdout = await stdoutTask.ConfigureAwait(false);
+        var stderr = await stderrTask.ConfigureAwait(false);
+
+        // The reads keep what arrived when they are cancelled, so a cancellation while draining is reported here.
+        ct.ThrowIfCancellationRequested();
+        return new GitProcessResult(unchecked((int)exitCode), stdout, stderr);
     }
 
     /// <summary>
