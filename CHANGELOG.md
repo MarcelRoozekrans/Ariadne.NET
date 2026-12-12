@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.7](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.6...v0.9.7) (2026-12-12)
+
+
+### Bug Fixes
+
+* **sync:** bound each git attempt so a stalled git is retried ([8285a08](https://github.com/MarcelRoozekrans/Ariadne.NET/commit/8285a084fc8d2d6a0f07cc55d6564738783c6663))
+
 ## [0.9.6](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.5...v0.9.6) (2026-12-10)
 
 
