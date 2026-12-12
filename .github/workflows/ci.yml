@@ -99,11 +99,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Fetch the test results of both legs
+      # Each leg by its exact name: when a leg produced no results, for example because its build failed, the download
+      # fails and nothing is uploaded, rather than a report of one leg that counts the other leg's code as uncovered.
+      - name: Fetch the Linux test results
         uses: actions/download-artifact@v8
         with:
-          pattern: test-results-*
-          path: coverage
+          name: test-results-ubuntu-latest
+          path: coverage/ubuntu-latest
+
+      - name: Fetch the Windows test results
+        uses: actions/download-artifact@v8
+        with:
+          name: test-results-windows-latest
+          path: coverage/windows-latest
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
