@@ -83,58 +83,21 @@ internal static partial class WindowsJobGitProcess
         }
 
         using var exit = new ProcessWaitHandle(process);
-        // The caller's cancellation also ends the reads; the grace below only adds a deadline once git has exited.
-        using var drain = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var stdoutTask = ReadAllAsync(output, drain.Token);
-        var stderrTask = ReadAllAsync(error, drain.Token);
-
-        try
-        {
-            await WaitAsync(exit).WaitAsync(ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            Terminate(job);
-            await WaitForEmptyJobAsync(job, TreeExitTimeout).ConfigureAwait(false);
-            await drain.CancelAsync().ConfigureAwait(false);
-            await ((Task)Task.WhenAll(stdoutTask, stderrTask)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            throw;
-        }
-
-        // git has exited: whatever it left running is killed, and its output is read for a bounded grace.
-        Terminate(job);
-        drain.CancelAfter(DrainGrace);
-        ThrowIfFailed(GetExitCodeProcess(process, out var exitCode));
-        var stdout = await stdoutTask.ConfigureAwait(false);
-        var stderr = await stderrTask.ConfigureAwait(false);
-
-        // The reads keep what arrived when they are cancelled, so a cancellation while draining is reported here.
-        ct.ThrowIfCancellationRequested();
-        return new GitProcessResult(unchecked((int)exitCode), stdout, stderr);
-    }
-
-    /// <summary>
-    /// Reads <paramref name="stream"/> until every writer has closed it, or until <paramref name="ct"/> is cancelled,
-    /// and returns what arrived either way.
-    /// </summary>
-    private static async Task<string> ReadAllAsync(Stream stream, CancellationToken ct)
-    {
-        using var bytes = new MemoryStream();
-        var buffer = new byte[4096];
-        try
-        {
-            int read;
-            while ((read = await stream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+        var (stdout, stderr) = await GitOutputDrain.CollectAsync(
+            WaitAsync(exit),
+            output,
+            error,
+            onCancelled: async () =>
             {
-                bytes.Write(buffer, 0, read);
-            }
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or IOException)
-        {
-            // A writer outside the job held the pipe past the grace, or the pipe broke; keep what arrived.
-        }
+                Terminate(job);
+                await WaitForEmptyJobAsync(job, TreeExitTimeout).ConfigureAwait(false);
+            },
+            onExited: () => Terminate(job), // whatever git left running
+            DrainGrace,
+            ct).ConfigureAwait(false);
 
-        return Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
+        ThrowIfFailed(GetExitCodeProcess(process, out var exitCode));
+        return new GitProcessResult(unchecked((int)exitCode), stdout, stderr);
     }
 
     /// <summary>
