@@ -1,41 +1,39 @@
-# Milestone 4: ArchUnitNET parity
+# Milestone 7: Production 1.0
 
-**Status:** complete
-**Started:** 2026-11-11
-**Completed:** 2026-12-13
+**Status:** active
+**Started:** 2026-12-13
 
 ## Goal
 
-Anyone who writes architecture rules in ArchUnitNET can write the same rules in Ariadne and get the same verdicts. A docs-site catalogue maps each ArchUnitNET type-level rule kind to its Ariadne equivalent; a harness in this repo runs both tools side by side on the same fixture variants and fails CI when they disagree. Ariadne gains the type-level conditions and slice rules it lacks, a migration guide shows how to move over, and Daedalus, the first real consumer, replaces its ArchUnitNET tests with an Ariadne pack. Ariadne itself depends on nothing from Daedalus. See `docs/superpowers/specs/2026-11-11-milestone-4-design.md`.
+Ariadne.NET 1.0.0 is a release other products of the line can depend on. It meets the product-line standards (ADR-251, 252, 221, 222, 262), every breaking change it still needs lands before the release, loading a solution is reliable on Linux and Windows with the .NET 10 and 11 SDKs, and the MCP server ships inside the `ariadne` dotnet tool as `ariadne mcp` and `ariadne mcp --http`. After 1.0.0, the pack format (schema 2), the CLI, the JSON report (schema 1), the SARIF output, the MCP tool list and the public API of the five packages change only through a major release, and CI catches an accidental break. Numbered 7 and inserted before the pending Milestones 5 and 6, which keep their numbers. See `docs/superpowers/specs/2026-12-13-milestone-7-design.md`.
 
 ## Definition of Done
 
-- [x] All planned phases complete
-- [x] All tests passing
-- [x] The docs site has a parity catalogue listing every type-level and slice rule kind of the pinned ArchUnitNET version, each with its Ariadne equivalent or marked deferred (member level) or out of scope, with the reason (amended 2026-12-13 by the owner: out of scope is allowed for any stated reason, not only custom predicates)
-- [x] Every in-scope catalogue entry has a clean and a broken fixture variant; CI runs ArchUnitNET and Ariadne on both and they agree on verdict and offending types, except where a `Divergences` entry with a fixture and a reason covers it; `KnownGaps` holds no type-level or slice entry; every `Divergences` entry appears in the catalogue
-- [x] Packs express type-level conditions (naming pattern, base type, attribute, sealed, abstract, static, nested) and slice rules (no cycles, no dependency between slices); the pack JSON Schema and its conformance tests cover them
-- [x] The built-in `modular-monolith` pack forbids one module's types from depending on another module's internals, a fixture proves it, and #32 is closed
-- [x] A migration guide on the docs site maps each ArchUnitNET construct to pack YAML and translates Daedalus's rules as a worked example
-- [x] Daedalus `main` references no ArchUnitNET package; its CI checks an Ariadne pack through `Ariadne.NET.Testing`; the only architecture tests left in C# are `NuGetPackageRootPathTests`, the DI integration test and `RetainedArchitectureTests`, which keeps the Rag.NET adapter fact as two reflection checks because its `Rag.**` target never appears in the solution and cannot use `requireTarget` (amended 2026-11-14 by the owner after the audit)
-- [x] Member-level rule kinds are filed as one issue
+- [ ] All planned phases complete
+- [ ] All tests passing on ubuntu and windows with the .NET 10 and 11 SDKs, and the build has zero warnings without any `NoWarn` added for #132
+- [ ] `docs/contract/` holds `public-api.<package>.cs` for each of the five packages, `mcp-tools.json`, `cli.txt` and a generated `README.md`; a CI job regenerates them and fails when they differ from the committed files (ADR-262)
+- [ ] `dotnet pack` runs package validation for each package against its last release on nuget.org with `ApiCompatEnableRuleCannotChangeParameterName`, and a CI check fails when a suppression file gains an entry without a breaking-change marker in the PR (ADR-252, #162)
+- [ ] `ariadne mcp` serves the MCP tools and resources over stdio and `ariadne mcp --http` over HTTP from the installed tool; `pack-validate` installs the tool from the local feed and lists the tools over stdio; tools and resources are registered explicitly, with no `WithToolsFromAssembly` or `WithResourcesFromAssembly` left (ADR-221, ADR-222, #200)
+- [ ] `docs/adr/` holds the product's Native AOT position (#200)
+- [ ] The libraries and the tool target net10.0 and net11.0, with runtime package references per target framework (ADR-251 as amended 2026-12-13, #196)
+- [ ] No public type in the five packages is a concrete implementation that callers only reach through an interface and DI, unless the phase 7.2 design names it as deliberate API; code generation returns `Result<T, AriadneError>` and AGENTS.md no longer says it is non-Result
+- [ ] Issues #36, #37, #65, #67, #70, #71, #75, #110, #132, #146, #161, #162, #184, #196 and #200 are closed, each by a merged fix or by a recorded owner decision in the phase design; #184 may stay open only if the phase 7.6 design proves the cause upstream, the upstream issue is linked from #184, and the upgrade page lists it as a known issue
+- [ ] The docs site has an "Upgrading to 1.0" page listing every breaking change since 0.9.8, each one matching a suppression entry or a contract diff
+- [ ] Release 1.0.0 is published by release-please and all five packages are on nuget.org at 1.0.0; the Outline product page for Ariadne.NET lists the capabilities and the current release (ADR-262)
 
 ## Phases
 
-1. Phase 4.1 — Parity catalogue and harness [complete]
-2. Phase 4.2 — Type-level conditions [complete]
-3. Phase 4.3 — Slices [complete]
-4. Phase 4.4 — Target vacuity [complete]
-5. Phase 4.5 — Migration guide [complete]
-6. Phase 4.6 — Daedalus switch-over [complete]
-7. Phase 4.7 — Attributes in rule exceptions [complete]
-8. Phase 4.8 — Attribute arguments and attribute allow-lists [complete]
-9. Phase 4.9 — Dependency predicates and DependOnAny [complete]
+1. Phase 7.1 — Interaction contract and API validation [pending]
+2. Phase 7.2 — Public API surface [pending]
+3. Phase 7.3 — Pack format freeze [pending]
+4. Phase 7.4 — CLI and report contract [pending]
+5. Phase 7.5 — MCP server in the tool [pending]
+6. Phase 7.6 — Load reliability [pending]
+7. Phase 7.7 — net11.0 target [pending]
+8. Phase 7.8 — Telemetry conventions [pending]
+9. Phase 7.9 — Release 1.0.0 [pending]
 
 ## Audit History
 
 | Date | Verdict | Gaps |
 |---|---|---|
-| 2026-11-14 | FAIL | `KnownGaps` holds `p-have-any-attributes:not` (#97); Daedalus keeps `RetainedArchitectureTests`, a third C# architecture test. Report `docs/superpowers/reviews/2026-11-14-milestone-4-audit.md` |
-| 2026-11-15 | FAIL | Criterion 3: nine type-level catalogue rows are `deferred` (#95, #96), but the criterion allows deferral for member-level kinds only. Owner chose gap phases 4.8 and 4.9 over amending the criterion. Report `docs/superpowers/reviews/2026-11-15-milestone-4-audit.md` |
-| 2026-12-13 | PASS | None. Criterion 3 amended by the owner to allow out of scope for any stated reason; criterion 8 carried forward from 2026-11-15. Report `docs/superpowers/reviews/2026-12-13-milestone-4-audit.md` |
