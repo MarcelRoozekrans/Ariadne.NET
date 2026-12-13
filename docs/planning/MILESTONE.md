@@ -28,8 +28,8 @@ Anyone who writes architecture rules in ArchUnitNET can write the same rules in 
 5. Phase 4.5 — Migration guide [complete]
 6. Phase 4.6 — Daedalus switch-over [complete]
 7. Phase 4.7 — Attributes in rule exceptions [complete]
-8. Phase 4.8 — Attribute arguments and attribute allow-lists [pending]
-9. Phase 4.9 — Dependency predicates and DependOnAny [pending]
+8. Phase 4.8 — Attribute arguments and attribute allow-lists [complete]
+9. Phase 4.9 — Dependency predicates and DependOnAny [complete]
 
 ## Audit History
 
