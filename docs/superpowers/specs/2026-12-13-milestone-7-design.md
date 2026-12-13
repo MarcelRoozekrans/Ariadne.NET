@@ -18,7 +18,7 @@ The milestone is numbered 7 and inserted before the pending Milestones 5 (Agent 
 
 - The milestone ends by releasing 1.0.0 through release-please (`Release-As: 1.0.0`, see `RELEASING.md`).
 - The MCP server ships as `ariadne mcp` (stdio) and `ariadne mcp --http` (the HTTP transport, at `/mcp`) in the existing `Ariadne.NET.Cli` tool. No sixth package, no npx wrapper in 1.0.
-- The interaction contract and API validation come first, so every later phase shows its public changes in the contract diff and every intentional break carries a suppression with a breaking marker.
+- The interaction contract and API validation come first, so every later phase shows its public changes in the contract diff and every intentional public API break carries a suppression with a breaking marker.
 - Beyond the scope in STATE.md, 1.0 also takes in #36, #37, #110, #146 (pack format, before it freezes), #75 and #67 (loading).
 - 1.0 trims the public API first: implementations go internal where callers only need the interface and DI, and code generation moves to `Result<T, AriadneError>`, so everything left public is a deliberate promise.
 - #184 may stay open at 1.0 only if its root cause is proven to be upstream, an upstream issue is filed and linked, and the upgrade page lists it as a known issue. No retry or timeout that hides it.
@@ -29,7 +29,7 @@ Not owner decisions; filled in so the goal's promise is enforceable: a check of 
 
 ### Approaches considered
 
-- **Where the contract and API validation go.** First (chosen): every later phase shows its public changes in the contract diff and every break carries a suppression with a breaking marker, at the cost of regenerating the files in each phase. Last, right before the release: less churn, but nothing checks the breaks on the way and they are collected only at the end. Contract first with the API baseline only after the breaks: visible diffs, but no record of each 1.0 break in a suppression file.
+- **Where the contract and API validation go.** First (chosen): every later phase shows its public changes in the contract diff and every public API break carries a suppression with a breaking marker, at the cost of regenerating the files in each phase. Last, right before the release: less churn, but nothing checks the breaks on the way and they are collected only at the end. Contract first with the API baseline only after the breaks: visible diffs, but no record of each 1.0 break in a suppression file.
 - **How the MCP server ships.** An `ariadne mcp` subcommand in the existing tool (chosen): one install, one version, the same model as `ariadne hook`. A separate `Ariadne.NET.Mcp` tool, like roslyn-codelens: a sixth package with its own validation and contract. The subcommand plus an npx wrapper: adds an npm publish to the release; left for phase 5.1.
 - **The HTTP host.** `ariadne mcp --http` (chosen) over leaving it run-from-clone or deleting it.
 - **Roadmap placement.** Inserted as Milestone 7 without renumbering (chosen) over renumbering Agent surfaces and Ecosystem to 6 and 7.
@@ -76,7 +76,7 @@ No "release tagged in git" criterion: `CONVENTIONS.md` says milestone completion
 
 ### Ordering
 
-- 7.1 comes first (owner's choice), so every later phase regenerates the contract and its PR shows what it changes in the public surface. Each intentional break in 7.2 to 7.8 adds a suppression entry or a contract diff with a breaking marker, and its entry on the "Upgrading to 1.0" page in the same PR, including breaks no API or contract file shows, such as a pack that no longer loads; 7.9 reviews the page against the suppressions and diffs.
+- 7.1 comes first (owner's choice), so every later phase regenerates the contract and its PR shows what it changes in the public surface. Each intentional break in 7.2 to 7.8 carries a breaking marker in its PR, adds a suppression entry when it breaks the public API or a contract diff when it changes a contract file, and always adds its entry on the "Upgrading to 1.0" page in the same PR, including breaks no API or contract file shows, such as a pack that no longer loads; 7.9 reviews the page against the suppressions and diffs.
 - Until 1.0.0 is released, package validation compares against 0.9.8 and the suppression files grow with each break. Once 1.0.0 is on nuget.org, the baseline moves to 1.0.0 and the suppression files are emptied, in the release PR's follow-up (my call: ADR-252 says the last release is the baseline).
 - The freeze starts at the release, not at 7.1: `cli.txt`, `mcp-tools.json` and the public API files may change in any phase before 7.9, and each change is visible in its PR.
 - 7.2 comes right after 7.1: it is the largest break and the other phases then change a surface that is already trimmed.
