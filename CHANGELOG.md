@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.8](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.7...v0.9.8) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** keep Microsoft.Extensions on 10.0.x for net10.0 consumers ([2bd6b4e](https://github.com/MarcelRoozekrans/Ariadne.NET/commit/2bd6b4eaba77fc3c500cf0f942391b91ef72c03b))
+
 ## [0.9.7](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.6...v0.9.7) (2026-12-12)
 
 
