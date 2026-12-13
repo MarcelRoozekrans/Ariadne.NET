@@ -26,8 +26,8 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageReference Include="YamlDotNet" Version="18.1.1" />
-    <PackageReference Include="ZeroAlloc.Inject" Version="2.0.1" />
-    <PackageReference Include="ZeroAlloc.Inject.Generator" Version="2.0.1" PrivateAssets="all" />
+    <PackageReference Include="ZeroAlloc.Inject" Version="2.0.2" />
+    <PackageReference Include="ZeroAlloc.Inject.Generator" Version="2.0.2" PrivateAssets="all" />
     <PackageReference Include="ZeroAlloc.Resilience" Version="4.1.0" />
     <PackageReference Include="ZeroAlloc.Serialisation" Version="3.0.2" />
     <PackageReference Include="ZeroAlloc.Serialisation.SystemTextJson" Version="3.0.2" />
