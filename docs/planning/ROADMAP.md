@@ -236,91 +236,17 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 **Surface:** Backend
 **HelpWanted:** no
 
-## Milestone 7: Production 1.0 [status: active]
-**Goal:** Ariadne.NET 1.0.0 meets the product-line standards, takes every breaking change before the freeze, loads solutions reliably on .NET 10 and 11, and ships the MCP server inside the `ariadne` tool. Numbered 7 and inserted before the pending Milestones 5 and 6, which keep their numbers (owner, 2026-12-13).
-**Started:** 2026-12-13
-**Design:** `docs/superpowers/specs/2026-12-13-milestone-7-design.md`
-**Definition of Done:**
-- [ ] All planned phases complete
-- [ ] All tests passing on ubuntu and windows with the .NET 10 and 11 SDKs, and the build has zero warnings without any `NoWarn` added for #132
-- [ ] `docs/contract/` holds `public-api.<package>.cs` for each of the five packages, `mcp-tools.json`, `cli.txt` and a generated `README.md`; a CI job regenerates them and fails when they differ from the committed files (ADR-262)
-- [ ] `dotnet pack` runs package validation for each package against its last release on nuget.org with `ApiCompatEnableRuleCannotChangeParameterName`, and a CI check fails when a suppression file gains an entry without a breaking-change marker in the PR (ADR-252, #162)
-- [ ] A CI check compares the regenerated `cli.txt` and `mcp-tools.json` with the files at the last release tag and fails on a removed or changed command, option, exit code, tool or tool parameter unless the PR carries a breaking-change marker (`!` or `BREAKING CHANGE:`); until 1.0.0 is released the baseline is generated from 0.9.8, after that it is 1.0.0
-- [ ] CI checks the pack format, the JSON report (schema 1) and the SARIF output against the last release: packs and reports kept as fixtures from the release still load and still match, and an incompatible change fails unless the PR carries a breaking-change marker (phase 7.3 owns the pack format, phase 7.4 the reports)
-- [ ] `ariadne mcp --http` listens on loopback only by default; listening on any other address needs an explicit option and an access token, and a test proves a request without the token is refused
-- [ ] `ariadne mcp` serves the MCP tools and resources over stdio and `ariadne mcp --http` over HTTP from the installed tool; `pack-validate` installs the tool from the local feed and lists the tools over stdio; tools and resources are registered explicitly, the HTTP transport on loopback by default and behind an access token elsewhere, with no `WithToolsFromAssembly` or `WithResourcesFromAssembly` left (ADR-221, ADR-222, #200)
-- [ ] `docs/adr/` holds the product's Native AOT position (#200)
-- [ ] The libraries and the tool target net10.0 and net11.0, with runtime package references per target framework (ADR-251 as amended 2026-12-13, #196)
-- [ ] No public type in the five packages is a concrete implementation that callers only reach through an interface and DI, unless the phase 7.2 design names it as deliberate API; code generation returns `Result<T, AriadneError>` and AGENTS.md no longer says it is non-Result
-- [ ] Issues #36, #37, #65, #67, #70, #71, #75, #110, #132, #146, #161, #162, #184, #196 and #200 are closed, each by a merged fix or by a recorded owner decision in the phase design; #184 may stay open only if the phase 7.6 design proves the cause upstream, the upstream issue is linked from #184, and the upgrade page lists it as a known issue
-- [ ] The docs site has an "Upgrading to 1.0" page listing every breaking change since 0.9.8, API or not (pack loading, exit codes, report output, telemetry names), each with what the user sees and the fix; each phase that breaks something adds its entry in its own PR, and every suppression entry and contract diff has one
-- [ ] Release 1.0.0 is published by release-please and all five packages are on nuget.org at 1.0.0; the Outline product page for Ariadne.NET lists the capabilities and the current release (ADR-262)
-
-### Phase 7.1: Interaction contract and API validation [status: pending]
-**Goal:** Generate `docs/contract/` (public API per package, `mcp-tools.json`, `cli.txt`, a README) with a CI staleness check, and turn on package validation against the last release with the parameter-name rule and the suppression-marker check, plus a check of `cli.txt` and `mcp-tools.json` against the last release, and start the "Upgrading to 1.0" page that later phases add to (#162, ADR-262, ADR-252).
-**Surface:** Infra
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.2: Public API surface [status: pending]
-**Goal:** Make public implementation types internal where callers only need the interface and DI, move code generation to `Result<T, AriadneError>`, and record which types stay public as the 1.0 promise.
-**Surface:** Refactor
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.3: Pack format freeze [status: pending]
-**Goal:** Settle the pack format's open semantics before it freezes: #36, #37, #110, #146 and target-side vacuity (#65), and add the CI check that packs kept as fixtures from the last release still load.
-**Surface:** Backend
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.4: CLI and report contract [status: pending]
-**Goal:** A usage error gets its own exit code, separate from violations (#70), and a SARIF result without a source location still shows in GitHub code scanning (#71), and CI checks the JSON report and SARIF output against fixtures from the last release.
-**Surface:** Backend
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.5: MCP server in the tool [status: pending]
-**Goal:** `ariadne mcp` and `ariadne mcp --http` serve the MCP tools and resources from the installed tool, registered explicitly, the HTTP transport on loopback by default and behind an access token elsewhere, and the Native AOT position is an ADR in `docs/adr/` (#200).
-**Surface:** Backend
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.6: Load reliability [status: pending]
-**Goal:** Loading a solution does not hang on Windows (#184), works next to a side-by-side .NET 11 SDK (#75), reports a missing build host as an error (#67), and builds without the MSBuild warnings (#132).
-**Surface:** Backend
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.7: net11.0 target [status: pending]
-**Goal:** The libraries and the tool target net10.0 and net11.0 with runtime package references per target framework (#196, ADR-251). Builds on 7.6 because of #75.
-**Surface:** Infra
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.8: Telemetry conventions [status: pending]
-**Goal:** Activity source, span, metric and attribute names follow the product-line telemetry conventions (#161).
-**Surface:** Backend
-**HelpWanted:** no
-**Plan:** _to be written_
-
-### Phase 7.9: Release 1.0.0 [status: pending]
-**Goal:** The "Upgrading to 1.0" page, README and docs site describe 1.0, the Outline product page is current, and release-please releases 1.0.0.
-**Surface:** Docs
-**HelpWanted:** no
-**Plan:** _to be written_
-
 ## Milestone 5: Agent surfaces [status: pending]
 **Goal:** Agents in the family runtime and in editors use Ariadne while writing code.
 **Definition of Done:**
-- [ ] The MCP server, which ships in the `ariadne` tool since Milestone 7, also installs as an npx package
+- [ ] `ariadne mcp` serves the MCP tools and resources over stdio and `ariadne mcp --http` over HTTP from the installed tool, registered explicitly with no `WithToolsFromAssembly` or `WithResourcesFromAssembly` left; the HTTP transport listens on loopback by default and needs an access token on any other address; it also installs as an npx package; `docs/adr/` holds the Native AOT position (ADR-221, ADR-222, #200)
 - [ ] An agent can ask where a component belongs and get violations with the rule's reason
 - [ ] A Thalos agent can call Ariadne in-process
 - [ ] A Claude Code agent gets the structural rules and violation feedback through `ariadne hook`
 - [ ] A new project receives an organisation's standards and skills from a synced pack
 
-### Phase 5.1: MCP server as an npx package [status: pending]
-**Goal:** Publish `ariadne mcp` as an npx package, like roslyn-codelens. The dotnet-tool part moved to phase 7.5 on 2026-12-13.
+### Phase 5.1: MCP server in the tool [status: pending]
+**Goal:** `ariadne mcp` and `ariadne mcp --http` serve the MCP tools and resources from the installed `ariadne` tool, registered explicitly, with the HTTP transport on loopback by default and behind an access token elsewhere, plus an npx package like roslyn-codelens and the Native AOT position as an ADR (#200). Owner decisions 2026-12-13: a subcommand of the existing tool, no sixth package; see `docs/superpowers/specs/2026-12-13-milestone-7-design.md`.
 **Surface:** Infra
 **HelpWanted:** no
 **Plan:** _to be written_
@@ -395,5 +321,69 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 ### Phase 6.4: ISO/IEC 25010 maintainability pack [status: pending]
 **Goal:** A built-in pack whose rules for modularity, coupling, cycles and layering each name the ISO/IEC 25010 maintainability sub-characteristic they protect, so a report reads against the standard. Structure only: complexity metrics stay with roslyn-codelens.
 **Surface:** Mixed
+**HelpWanted:** no
+**Plan:** _to be written_
+
+## Milestone 7: Production 1.0 [status: pending]
+**Goal:** Ariadne.NET 1.0.0 meets the product-line standards, takes every breaking change before the freeze and loads solutions reliably on .NET 10 and 11. Comes after Milestones 5 and 6 (owner, 2026-12-13); `new-milestone` re-checks the design against what they shipped before it starts.
+**Design:** `docs/superpowers/specs/2026-12-13-milestone-7-design.md`
+**Definition of Done:**
+- [ ] All planned phases complete
+- [ ] All tests passing on ubuntu and windows with the .NET 10 and 11 SDKs, and the build has zero warnings without any `NoWarn` added for #132
+- [ ] `docs/contract/` holds `public-api.<package>.cs` for each of the five packages, `mcp-tools.json`, `cli.txt` and a generated `README.md`; a CI job regenerates them and fails when they differ from the committed files (ADR-262)
+- [ ] `dotnet pack` runs package validation for each package against its last release on nuget.org with `ApiCompatEnableRuleCannotChangeParameterName`, and a CI check fails when a suppression file gains an entry without a breaking-change marker in the PR (ADR-252, #162)
+- [ ] A CI check compares the regenerated `cli.txt` and `mcp-tools.json` with the files at the last release tag and fails on a removed or changed command, option, exit code, tool or tool parameter unless the PR carries a breaking-change marker (`!` or `BREAKING CHANGE:`); until 1.0.0 is released the baseline is generated from 0.9.8, after that it is 1.0.0
+- [ ] CI checks the pack format, the JSON report (schema 1) and the SARIF output against the last release: packs and reports kept as fixtures from the release still load and still match, and an incompatible change fails unless the PR carries a breaking-change marker (phase 7.3 owns the pack format, phase 7.4 the reports)
+- [ ] The libraries and the tool target net10.0 and net11.0, with runtime package references per target framework (ADR-251 as amended 2026-12-13, #196)
+- [ ] Issues #36, #37, #65, #67, #70, #71, #75, #110, #132, #146, #161, #162, #184 and #196 are closed, each by a merged fix, or by a recorded decision the owner made in the phase design. One exception: #184 may stay open if the phase 7.5 design proves the cause upstream, the upstream issue is linked from #184, and the upgrade page lists it as a known issue
+- [ ] No public type in the five packages is a concrete implementation that callers only reach through an interface and DI, unless the phase 7.2 design names it as deliberate API; code generation returns `Result<T, AriadneError>` and AGENTS.md no longer says it is non-Result
+- [ ] The docs site has an "Upgrading to 1.0" page listing every breaking change since 0.9.8, API or not (pack loading, exit codes, report output, telemetry names), each with what the user sees and the fix; each phase that breaks something adds its entry in its own PR, and every suppression entry and contract diff has one
+- [ ] Release 1.0.0 is published by release-please and all five packages are on nuget.org at 1.0.0; the Outline product page for Ariadne.NET lists the capabilities and the current release (ADR-262)
+
+### Phase 7.1: Interaction contract and API validation [status: pending]
+**Goal:** Generate `docs/contract/` (public API per package with PublicApiGenerator, `mcp-tools.json` from `tools/list`, `cli.txt` from the help output, a README) with a CI staleness check, and turn on package validation against the last release with the parameter-name rule and the suppression-marker check, plus a check of `cli.txt` and `mcp-tools.json` against the last release, and start the "Upgrading to 1.0" page that later phases add to (#162, ADR-262, ADR-252; Rag.NET is the template).
+**Surface:** Infra
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.2: Public API surface [status: pending]
+**Goal:** Make public implementation types internal where callers only need the interface and DI, move code generation to `Result<T, AriadneError>`, and record in the phase design which types stay public as the 1.0 promise.
+**Surface:** Refactor
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.3: Pack format freeze [status: pending]
+**Goal:** Settle the pack format's open semantics before it freezes: child-pack amendments, `locked` and empty retargets (#36), loader messages, duplicate roles and file size (#37), glob checks for packs built in code (#110), the loader and schema agreeing on empty selector lists (#146), and target-side vacuity (#65), and add the CI check that packs kept as fixtures from the last release still load.
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.4: CLI and report contract [status: pending]
+**Goal:** A usage error gets its own exit code, separate from violations (#70), and a SARIF result without a source location still shows in GitHub code scanning (#71), and CI checks the JSON report and SARIF output against fixtures from the last release.
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.5: Load reliability [status: pending]
+**Goal:** Loading a solution does not hang on Windows (#184), works next to a side-by-side .NET 11 SDK (#75), reports a missing build host as an error instead of throwing (#67), and builds without the 13 MSBuild warnings (#132).
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.6: net11.0 target [status: pending]
+**Goal:** The libraries and the tool target net10.0 and net11.0 with runtime package references per target framework (#196, ADR-251).
+**Surface:** Infra
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.7: Telemetry conventions [status: pending]
+**Goal:** Activity source, span, metric and attribute names follow the product-line telemetry conventions (#161).
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.8: Release 1.0.0 [status: pending]
+**Goal:** The "Upgrading to 1.0" page, README and docs site describe 1.0, the Outline product page is current, and release-please releases 1.0.0.
+**Surface:** Docs
 **HelpWanted:** no
 **Plan:** _to be written_
