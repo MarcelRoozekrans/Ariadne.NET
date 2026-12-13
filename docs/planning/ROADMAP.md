@@ -245,16 +245,19 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 - [ ] All tests passing on ubuntu and windows with the .NET 10 and 11 SDKs, and the build has zero warnings without any `NoWarn` added for #132
 - [ ] `docs/contract/` holds `public-api.<package>.cs` for each of the five packages, `mcp-tools.json`, `cli.txt` and a generated `README.md`; a CI job regenerates them and fails when they differ from the committed files (ADR-262)
 - [ ] `dotnet pack` runs package validation for each package against its last release on nuget.org with `ApiCompatEnableRuleCannotChangeParameterName`, and a CI check fails when a suppression file gains an entry without a breaking-change marker in the PR (ADR-252, #162)
-- [ ] `ariadne mcp` serves the MCP tools and resources over stdio and `ariadne mcp --http` over HTTP from the installed tool; `pack-validate` installs the tool from the local feed and lists the tools over stdio; tools and resources are registered explicitly, with no `WithToolsFromAssembly` or `WithResourcesFromAssembly` left (ADR-221, ADR-222, #200)
+- [ ] A CI check compares the regenerated `cli.txt` and `mcp-tools.json` with the files at the last release tag and fails on a removed or changed command, option, exit code, tool or tool parameter unless the PR carries a breaking-change marker (`!` or `BREAKING CHANGE:`); until 1.0.0 is released the baseline is generated from 0.9.8, after that it is 1.0.0
+- [ ] CI checks the pack format, the JSON report (schema 1) and the SARIF output against the last release: packs and reports kept as fixtures from the release still load and still match, and an incompatible change fails unless the PR carries a breaking-change marker (phase 7.3 owns the pack format, phase 7.4 the reports)
+- [ ] `ariadne mcp --http` listens on loopback only by default; listening on any other address needs an explicit option and an access token, and a test proves a request without the token is refused
+- [ ] `ariadne mcp` serves the MCP tools and resources over stdio and `ariadne mcp --http` over HTTP from the installed tool; `pack-validate` installs the tool from the local feed and lists the tools over stdio; tools and resources are registered explicitly, the HTTP transport on loopback by default and behind an access token elsewhere, with no `WithToolsFromAssembly` or `WithResourcesFromAssembly` left (ADR-221, ADR-222, #200)
 - [ ] `docs/adr/` holds the product's Native AOT position (#200)
 - [ ] The libraries and the tool target net10.0 and net11.0, with runtime package references per target framework (ADR-251 as amended 2026-12-13, #196)
 - [ ] No public type in the five packages is a concrete implementation that callers only reach through an interface and DI, unless the phase 7.2 design names it as deliberate API; code generation returns `Result<T, AriadneError>` and AGENTS.md no longer says it is non-Result
 - [ ] Issues #36, #37, #65, #67, #70, #71, #75, #110, #132, #146, #161, #162, #184, #196 and #200 are closed, each by a merged fix or by a recorded owner decision in the phase design; #184 may stay open only if the phase 7.6 design proves the cause upstream, the upstream issue is linked from #184, and the upgrade page lists it as a known issue
-- [ ] The docs site has an "Upgrading to 1.0" page listing every breaking change since 0.9.8, each one matching a suppression entry or a contract diff
+- [ ] The docs site has an "Upgrading to 1.0" page listing every breaking change since 0.9.8, API or not (pack loading, exit codes, report output, telemetry names), each with what the user sees and the fix; each phase that breaks something adds its entry in its own PR, and every suppression entry and contract diff has one
 - [ ] Release 1.0.0 is published by release-please and all five packages are on nuget.org at 1.0.0; the Outline product page for Ariadne.NET lists the capabilities and the current release (ADR-262)
 
 ### Phase 7.1: Interaction contract and API validation [status: pending]
-**Goal:** Generate `docs/contract/` (public API per package, `mcp-tools.json`, `cli.txt`, a README) with a CI staleness check, and turn on package validation against the last release with the parameter-name rule and the suppression-marker check (#162, ADR-262, ADR-252).
+**Goal:** Generate `docs/contract/` (public API per package, `mcp-tools.json`, `cli.txt`, a README) with a CI staleness check, and turn on package validation against the last release with the parameter-name rule and the suppression-marker check, plus a check of `cli.txt` and `mcp-tools.json` against the last release, and start the "Upgrading to 1.0" page that later phases add to (#162, ADR-262, ADR-252).
 **Surface:** Infra
 **HelpWanted:** no
 **Plan:** _to be written_
@@ -266,19 +269,19 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 **Plan:** _to be written_
 
 ### Phase 7.3: Pack format freeze [status: pending]
-**Goal:** Settle the pack format's open semantics before it freezes: #36, #37, #110, #146 and target-side vacuity (#65).
+**Goal:** Settle the pack format's open semantics before it freezes: #36, #37, #110, #146 and target-side vacuity (#65), and add the CI check that packs kept as fixtures from the last release still load.
 **Surface:** Backend
 **HelpWanted:** no
 **Plan:** _to be written_
 
 ### Phase 7.4: CLI and report contract [status: pending]
-**Goal:** A usage error gets its own exit code, separate from violations (#70), and a SARIF result without a source location still shows in GitHub code scanning (#71).
+**Goal:** A usage error gets its own exit code, separate from violations (#70), and a SARIF result without a source location still shows in GitHub code scanning (#71), and CI checks the JSON report and SARIF output against fixtures from the last release.
 **Surface:** Backend
 **HelpWanted:** no
 **Plan:** _to be written_
 
 ### Phase 7.5: MCP server in the tool [status: pending]
-**Goal:** `ariadne mcp` and `ariadne mcp --http` serve the MCP tools and resources from the installed tool, registered explicitly, and the Native AOT position is an ADR in `docs/adr/` (#200).
+**Goal:** `ariadne mcp` and `ariadne mcp --http` serve the MCP tools and resources from the installed tool, registered explicitly, the HTTP transport on loopback by default and behind an access token elsewhere, and the Native AOT position is an ADR in `docs/adr/` (#200).
 **Surface:** Backend
 **HelpWanted:** no
 **Plan:** _to be written_
