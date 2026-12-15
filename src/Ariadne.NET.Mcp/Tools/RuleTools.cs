@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 namespace Ariadne.NET.Mcp.Tools;
 
 [McpServerToolType]
-public static class RuleTools
+public sealed class RuleTools
 {
     [McpServerTool(Name = "get_component_roles")]
     [Description("Get available component roles (Entity, Repository, Controller, etc.) with their layer, type kind, and accessibility. Use this to know what roles are valid for generate_component.")]

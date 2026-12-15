@@ -1,5 +1,3 @@
-using ModelContextProtocol.Server;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddAriadneNETServices();
@@ -8,8 +6,7 @@ builder.Services.AddAriadneNETMcpServices();
 builder.Services
     .AddMcpServer()
     .WithHttpTransport()
-    .WithToolsFromAssembly(typeof(Ariadne.NET.Mcp.Tools.TemplateTools).Assembly)
-    .WithResourcesFromAssembly(typeof(Ariadne.NET.Mcp.Resources.PackResources).Assembly);
+    .WithAriadneToolsAndResources();
 
 var app = builder.Build();
 

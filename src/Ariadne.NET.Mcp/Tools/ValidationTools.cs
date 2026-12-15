@@ -7,7 +7,7 @@ using ModelContextProtocol.Server;
 namespace Ariadne.NET.Mcp.Tools;
 
 [McpServerToolType]
-public static class ValidationTools
+public sealed class ValidationTools
 {
     [McpServerTool(Name = "validate_source")]
     [Description("Validate a solution or project against the architecture rules, using the semantic type graph of its compilations. Reports each layer dependency that is not allowed and each component role mismatch.")]

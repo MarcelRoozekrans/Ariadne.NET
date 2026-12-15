@@ -7,7 +7,7 @@ using ModelContextProtocol.Server;
 namespace Ariadne.NET.Mcp.Resources;
 
 [McpServerResourceType]
-public static class PackResources
+public sealed class PackResources
 {
     [McpServerResource(UriTemplate = "ariadne://packs/{name}")]
     [Description("Get the full YAML content of a built-in architecture rule pack.")]
