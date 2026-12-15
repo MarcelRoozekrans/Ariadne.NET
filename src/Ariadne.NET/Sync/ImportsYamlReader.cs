@@ -28,25 +28,13 @@ internal static class ImportsYamlReader
             return Empty(subject);
         }
 
-        using var reader = new StringReader(yaml.StartsWith('\uFEFF') ? yaml[1..] : yaml);
-        var parser = new DuplicateKeyFilter(new Parser(reader));
-        var stream = new YamlStream();
-        try
+        var loaded = LoadRoot(yaml, subject);
+        if (loaded.IsFailure)
         {
-            stream.Load(parser);
-        }
-        catch (YamlException ex)
-        {
-            return Result<ImportsManifest, AriadneError>.Failure(YamlFailure.ToError(ex, subject, SchemaName));
+            return Result<ImportsManifest, AriadneError>.Failure(loaded.Error);
         }
 
-        if (parser.Duplicates.Count > 0)
-        {
-            var first = parser.Duplicates.Values.SelectMany(keys => keys).MinBy(key => (key.Line, key.Column));
-            return Mismatch(subject, first.Line, first.Column);
-        }
-
-        var root = stream.Documents.Count == 0 ? null : stream.Documents[0].RootNode;
+        var root = loaded.Value;
         if (root is null || (root is YamlScalarNode rootScalar && IsNull(rootScalar)))
         {
             return Empty(subject);
@@ -80,6 +68,36 @@ internal static class ImportsYamlReader
         }
 
         return Result<ImportsManifest, AriadneError>.Success(new ImportsManifest { Imports = imports });
+    }
+
+    // Parses the text and returns the root node of its only document, or null when it has none.
+    private static Result<YamlNode?, AriadneError> LoadRoot(string yaml, string subject)
+    {
+        using var reader = new StringReader(yaml.StartsWith('\uFEFF') ? yaml[1..] : yaml);
+        var parser = new DuplicateKeyFilter(new Parser(reader));
+        var stream = new YamlStream();
+        try
+        {
+            stream.Load(parser);
+        }
+        catch (YamlException ex)
+        {
+            return Result<YamlNode?, AriadneError>.Failure(YamlFailure.ToError(ex, subject, SchemaName));
+        }
+
+        if (parser.Duplicates.Count > 0)
+        {
+            var first = parser.Duplicates.Values.SelectMany(keys => keys).MinBy(key => (key.Line, key.Column));
+            return Result<YamlNode?, AriadneError>.Failure(MismatchError(subject, first.Line, first.Column));
+        }
+
+        // The reflection-based deserializer rejected a second document; ignoring it would drop its imports silently.
+        if (stream.Documents.Count > 1)
+        {
+            return Result<YamlNode?, AriadneError>.Failure(MismatchError(subject, stream.Documents[1].RootNode));
+        }
+
+        return Result<YamlNode?, AriadneError>.Success(stream.Documents.Count == 0 ? null : stream.Documents[0].RootNode);
     }
 
     // A null list comes back as null, and a null entry as a null element; the loader reports both.
@@ -163,17 +181,19 @@ internal static class ImportsYamlReader
         });
     }
 
+    private static readonly TagName NullTag = new("tag:yaml.org,2002:null");
+
+    // An explicit !!null tag is null in any scalar style, as in the reflection-based deserializer; an untagged scalar
+    // is null only when plain, so a quoted "~" stays a string.
     private static bool IsNull(YamlScalarNode scalar) =>
-        scalar.Style == ScalarStyle.Plain && scalar.Value is null or "" or "~" or "null" or "Null" or "NULL";
+        scalar.Tag.Equals(NullTag)
+        || (scalar.Style == ScalarStyle.Plain && scalar.Value is null or "" or "~" or "null" or "Null" or "NULL");
 
     private static Result<ImportsManifest, AriadneError> Empty(string subject) =>
         Result<ImportsManifest, AriadneError>.Failure(new AriadneError(AriadneErrorCode.Invalid, $"{subject} is empty."));
 
     private static Result<ImportsManifest, AriadneError> Mismatch(string subject, YamlNode node) =>
         Result<ImportsManifest, AriadneError>.Failure(MismatchError(subject, node));
-
-    private static Result<ImportsManifest, AriadneError> Mismatch(string subject, int line, int column) =>
-        Result<ImportsManifest, AriadneError>.Failure(MismatchError(subject, line, column));
 
     private static AriadneError MismatchError(string subject, YamlNode node)
     {
