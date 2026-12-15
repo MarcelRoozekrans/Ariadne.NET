@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 namespace Ariadne.NET.Mcp.Tools;
 
 [McpServerToolType]
-public static class GenerateTools
+public sealed class GenerateTools
 {
     [McpServerTool(Name = "generate_component")]
     [Description("Generate a C# component (class, interface, record, etc.) that conforms to architecture rules. Returns the file path and generated source code.")]

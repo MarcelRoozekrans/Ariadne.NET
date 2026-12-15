@@ -8,22 +8,22 @@ namespace Ariadne.NET.Sync;
 [Singleton]
 public sealed class ImportsYamlLoader : IImportsLoader
 {
-    private const string SchemaName = "imports";
-
     public Result<ImportsManifest, AriadneError> LoadFromString(string yaml)
     {
         ArgumentNullException.ThrowIfNull(yaml);
 
-        return Checked(YamlDocument.Parse<ImportsManifest>(yaml, "Imports YAML", SchemaName), "Imports YAML");
+        return Checked(ImportsYamlReader.Read(yaml, "Imports YAML"), "Imports YAML");
     }
 
     public Result<ImportsManifest, AriadneError> LoadFromFile(string filePath)
     {
         ArgumentNullException.ThrowIfNull(filePath);
 
-        return Checked(
-            YamlDocument.ReadFile<ImportsManifest>(filePath, "Imports", SchemaName),
-            YamlDocument.FileSubject(filePath, "Imports"));
+        var subject = YamlDocument.FileSubject(filePath, "Imports");
+        var text = YamlDocument.ReadText(filePath, "Imports");
+        return text.IsFailure
+            ? Result<ImportsManifest, AriadneError>.Failure(text.Error)
+            : Checked(ImportsYamlReader.Read(text.Value, subject), subject);
     }
 
     /// <summary>Checks a parsed manifest; <paramref name="subject"/> starts the error message.</summary>

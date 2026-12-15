@@ -1,5 +1,4 @@
 using System.IO.Pipelines;
-using Ariadne.NET.Mcp.Tools;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
@@ -35,7 +34,7 @@ internal sealed class McpClientHarness : IAsyncDisposable
         builder.Services
             .AddMcpServer()
             .WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream())
-            .WithToolsFromAssembly(typeof(RuleTools).Assembly);
+            .WithAriadneToolsAndResources();
 
         var host = builder.Build();
         await host.StartAsync().ConfigureAwait(false);

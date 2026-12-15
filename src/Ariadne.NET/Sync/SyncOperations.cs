@@ -203,7 +203,7 @@ internal sealed class SyncOperations : ISyncOperations
             SyncedAt = gitInfo.SyncedAt,
         };
 
-        var json = JsonSerializer.Serialize(redacted, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(redacted, GitInfoContext.Default.GitInfo);
         await File.WriteAllTextAsync(Path.Combine(importCacheDir, ".git-info.json"), json, ct).ConfigureAwait(false);
     }
 
@@ -337,7 +337,7 @@ internal sealed class SyncOperations : ISyncOperations
         try
         {
             var json = File.ReadAllText(filePath);
-            return JsonSerializer.Deserialize<GitInfo>(json);
+            return JsonSerializer.Deserialize(json, GitInfoContext.Default.GitInfo);
         }
         catch (JsonException)
         {

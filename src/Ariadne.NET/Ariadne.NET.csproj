@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Its own code is trim- and AOT-safe; Roslyn itself still reports trim warnings in a Native AOT publish, see docs/adr. -->
+    <IsAotCompatible>true</IsAotCompatible>
     <PackageId>Ariadne.NET</PackageId>
     <Description>Pluggable, pattern-agnostic architecture governance engine. Enforces structural rules for AI code generation via declarative YAML rule packs.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>

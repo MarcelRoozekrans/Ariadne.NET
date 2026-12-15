@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 namespace Ariadne.NET.Mcp.Tools;
 
 [McpServerToolType]
-public static class TemplateTools
+public sealed class TemplateTools
 {
     [McpServerTool(Name = "list_templates")]
     [Description("List all available architecture templates (e.g. clean-architecture, hexagonal-architecture, cqrs).")]

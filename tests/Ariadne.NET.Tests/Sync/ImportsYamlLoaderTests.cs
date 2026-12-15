@@ -154,6 +154,7 @@ public class ImportsYamlLoaderTests : IDisposable
     [InlineData("")]
     [InlineData("   \n  ")]
     [InlineData("~")]
+    [InlineData("# only a comment")]
     public void LoadFromString_Empty_ReturnsInvalid(string yaml)
     {
         var result = _loader.LoadFromString(yaml);
@@ -191,5 +192,87 @@ public class ImportsYamlLoaderTests : IDisposable
 
         manifest.Imports.Should().ContainSingle();
         manifest.Imports[0].Name.Should().Be("test-pack");
+    }
+
+    [Theory]
+    [InlineData("imports:\n  - name: a\n    url: [1, 2]", 3, 10)]
+    [InlineData("imports:\n  - just-a-string", 2, 5)]
+    [InlineData("- imports", 1, 1)]
+    [InlineData("imports:\n  - name: a\n    name: b", 3, 5)]
+    [InlineData("imports: []\n---\nimports:\n  - name: shared", 3, 1)]
+    [InlineData("? [a]\n: b", 1, 3)]
+    [InlineData("imports:\n  - ? [a]\n    : b", 2, 7)]
+    public void LoadFromString_WrongShapeOrDuplicateKey_ReportsTheNode(string yaml, int line, int column)
+    {
+        var result = _loader.LoadFromString(yaml);
+
+        result.Error.Code.Should().Be(AriadneErrorCode.Invalid);
+        result.Error.Message.Should().Be("Imports YAML does not match the imports schema.");
+        result.Error.Detail.Should().Be($"line {line}, column {column}");
+    }
+
+    [Fact]
+    public void LoadFromString_NullAndQuotedNullFields_KeepTheirMeaning()
+    {
+        var yaml = """
+            imports:
+              - name: "~"
+                type: ~
+                url: https://example.com/pack.git
+                version: 1.0
+            """;
+
+        var import = _loader.LoadFromString(yaml).Value.Imports.Should().ContainSingle().Subject;
+
+        import.Name.Should().Be("~");
+        import.Type.Should().BeNull();
+        import.Version.Should().Be("1.0");
+        import.Path.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("~")]
+    [InlineData("null")]
+    [InlineData("Null")]
+    [InlineData("NULL")]
+    public void LoadFromString_PlainNullSpellings_AreNull(string value)
+    {
+        var yaml = $"imports:\n  - name: a\n    type: {value}\n    url: https://example.com/pack.git\n    version: 1.0";
+
+        var import = _loader.LoadFromString(yaml).Value.Imports.Should().ContainSingle().Subject;
+
+        import.Type.Should().BeNull();
+    }
+
+    [Fact]
+    public void LoadFromString_ExplicitNullTag_IsNullWhateverTheScalarStyle()
+    {
+        var yaml = """
+            imports:
+              - name: a
+                type: !!null ""
+                url: !!null "https://example.com/pack.git"
+                version: 1.0
+            """;
+
+        var import = _loader.LoadFromString(yaml).Value.Imports.Should().ContainSingle().Subject;
+
+        import.Type.Should().BeNull();
+        import.Url.Should().BeNull();
+    }
+
+    [Fact]
+    public void LoadFromString_NoImportsKey_ReturnsEmptyList()
+    {
+        _loader.LoadFromString("other: value").Value.Imports.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void LoadFromString_LeadingByteOrderMark_IsIgnored()
+    {
+        var manifest = _loader.LoadFromString("\uFEFFimports: []").Value;
+
+        manifest.Imports.Should().BeEmpty();
     }
 }
