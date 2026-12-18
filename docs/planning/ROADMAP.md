@@ -156,19 +156,20 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 **Plan:** `docs/superpowers/plans/2026-11-10-phase-3.4-ci-examples.md`
 **Completed:** 2026-11-11
 
-## Milestone 4: ArchUnitNET parity [status: active]
+## Milestone 4: ArchUnitNET parity [status: complete]
 **Goal:** Anyone who writes architecture rules in ArchUnitNET can write the same rules in Ariadne and get the same verdicts, proved side by side in this repo; Daedalus is the first consumer to switch over.
 **Started:** 2026-11-11
+**Completed:** 2026-12-13
 **Design:** `docs/superpowers/specs/2026-11-11-milestone-4-design.md`
 **Definition of Done:**
-- [ ] All planned phases complete
-- [ ] All tests passing
-- [ ] A parity catalogue on the docs site lists every type-level and slice rule kind of the pinned ArchUnitNET version with its Ariadne equivalent, or marks it deferred or out of scope
-- [ ] The side-by-side harness agrees on every in-scope kind, apart from documented `Divergences`; `KnownGaps` holds no type-level or slice entry
-- [ ] Packs express type-level conditions and slice rules, covered by the pack JSON Schema
-- [ ] The `modular-monolith` pack enforces module boundaries and #32 is closed
-- [ ] A migration guide from ArchUnitNET exists on the docs site
-- [ ] Daedalus `main` references no ArchUnitNET package and checks an Ariadne pack in CI
+- [x] All planned phases complete
+- [x] All tests passing
+- [x] A parity catalogue on the docs site lists every type-level and slice rule kind of the pinned ArchUnitNET version with its Ariadne equivalent, or marks it deferred or out of scope
+- [x] The side-by-side harness agrees on every in-scope kind, apart from documented `Divergences`; `KnownGaps` holds no type-level or slice entry
+- [x] Packs express type-level conditions and slice rules, covered by the pack JSON Schema
+- [x] The `modular-monolith` pack enforces module boundaries and #32 is closed
+- [x] A migration guide from ArchUnitNET exists on the docs site
+- [x] Daedalus `main` references no ArchUnitNET package and checks an Ariadne pack in CI
 
 ### Phase 4.1: Parity catalogue and harness [status: complete 2026-11-13, merged as #99, released in 0.8.0]
 **Goal:** Catalogue ArchUnitNET's rule kinds and build the side-by-side harness on a fixture solution, green for today's kinds with the rest in `KnownGaps`.
@@ -221,29 +222,31 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 **Plan:** `docs/superpowers/plans/2026-11-14-phase-4.7-attributes-in-rule-exceptions.md`
 **Completed:** 2026-11-14
 
-### Phase 4.8: Attribute arguments and attribute allow-lists [status: pending]
+### Phase 4.8: Attribute arguments and attribute allow-lists [status: complete]
 **Goal:** Packs can select and require types by an attribute's positional and named arguments and can say a type carries no attributes outside a given set, so the six #95 catalogue rows (`p-`/`c-have-attribute-with-arguments`, `p-`/`c-have-attribute-with-named-arguments`, `p-`/`c-only-have-attributes`) leave `deferred` with harness cases and #95 closes. Gap phase from the 2026-11-15 milestone audit.
 **Plan:** `docs/superpowers/plans/2026-11-15-phase-4.8-attribute-arguments-and-allow-lists.md`
+**Completed:** 2026-12-10
 **Surface:** Backend
 **HelpWanted:** no
 
-### Phase 4.9: Dependency predicates and DependOnAny [status: pending]
+### Phase 4.9: Dependency predicates and DependOnAny [status: complete]
 **Goal:** The three #96 catalogue rows (`c-depend-on-any`, `p-depend-on-any`, `p-only-depend-on`) leave `deferred`: each is expressed in packs with a harness case, and #96 closes. Criterion 3 allows `out-of-scope` for custom predicates only, so any other disposition needs an amendment of the criterion first. Gap phase from the 2026-11-15 milestone audit.
 **Plan:** `docs/superpowers/plans/2026-11-15-phase-4.9-dependency-predicates.md`
+**Completed:** 2026-12-10
 **Surface:** Backend
 **HelpWanted:** no
 
 ## Milestone 5: Agent surfaces [status: pending]
 **Goal:** Agents in the family runtime and in editors use Ariadne while writing code.
 **Definition of Done:**
-- [ ] The MCP server runs on rule engine v2 and installs as a dotnet tool or npx package
+- [ ] `ariadne mcp` serves the MCP tools and resources over stdio and `ariadne mcp --http` over HTTP from the installed tool, registered explicitly with no `WithToolsFromAssembly` or `WithResourcesFromAssembly` left; the HTTP transport listens on loopback by default and needs an access token on any other address; it also installs as an npx package; `docs/adr/` holds the Native AOT position (ADR-221, ADR-222, #200)
 - [ ] An agent can ask where a component belongs and get violations with the rule's reason
 - [ ] A Thalos agent can call Ariadne in-process
 - [ ] A Claude Code agent gets the structural rules and violation feedback through `ariadne hook`
 - [ ] A new project receives an organisation's standards and skills from a synced pack
 
-### Phase 5.1: MCP server on engine v2 [status: pending]
-**Goal:** Publish the MCP server as a dotnet tool and npx package, like roslyn-codelens.
+### Phase 5.1: MCP server in the tool [status: pending]
+**Goal:** `ariadne mcp` and `ariadne mcp --http` serve the MCP tools and resources from the installed `ariadne` tool, registered explicitly, with the HTTP transport on loopback by default and behind an access token elsewhere, plus an npx package like roslyn-codelens and the Native AOT position as an ADR (#200). Owner decisions 2026-12-13: a subcommand of the existing tool, no sixth package; see `docs/superpowers/specs/2026-12-13-milestone-7-design.md`.
 **Surface:** Infra
 **HelpWanted:** no
 **Plan:** _to be written_
@@ -318,5 +321,69 @@ Design: `docs/superpowers/specs/2026-10-30-roadmap-design.md`
 ### Phase 6.4: ISO/IEC 25010 maintainability pack [status: pending]
 **Goal:** A built-in pack whose rules for modularity, coupling, cycles and layering each name the ISO/IEC 25010 maintainability sub-characteristic they protect, so a report reads against the standard. Structure only: complexity metrics stay with roslyn-codelens.
 **Surface:** Mixed
+**HelpWanted:** no
+**Plan:** _to be written_
+
+## Milestone 7: Production 1.0 [status: pending]
+**Goal:** Ariadne.NET 1.0.0 meets the product-line standards, takes every breaking change before the freeze and loads solutions reliably on .NET 10 and 11. Comes after Milestones 5 and 6 (owner, 2026-12-13); `new-milestone` re-checks the design against what they shipped before it starts.
+**Design:** `docs/superpowers/specs/2026-12-13-milestone-7-design.md`
+**Definition of Done:**
+- [ ] All planned phases complete
+- [ ] All tests passing on ubuntu and windows with the .NET 10 and 11 SDKs, and the build has zero warnings without any `NoWarn` added for #132
+- [ ] `docs/contract/` holds `public-api.<package>.cs` for each of the five packages, `mcp-tools.json`, `cli.txt` and a generated `README.md`; a CI job regenerates them and fails when they differ from the committed files (ADR-262)
+- [ ] `dotnet pack` runs package validation for each package against its last release on nuget.org with `ApiCompatEnableRuleCannotChangeParameterName`, and a CI check fails when a suppression file gains an entry without a breaking-change marker in the PR (ADR-252, #162)
+- [ ] A CI check compares the regenerated `cli.txt` and `mcp-tools.json` with the files at the last release tag and fails on a removed or changed command, option, exit code, tool or tool parameter unless the PR carries a breaking-change marker (`!` or `BREAKING CHANGE:`); until 1.0.0 is released the baseline is generated from 0.9.8, after that it is 1.0.0
+- [ ] CI checks the pack format, the JSON report (schema 1) and the SARIF output against the last release: packs and reports kept as fixtures from the release still load and still match, and an incompatible change fails unless the PR carries a breaking-change marker (phase 7.3 owns the pack format, phase 7.4 the reports)
+- [ ] The libraries and the tool target net10.0 and net11.0, with runtime package references per target framework (ADR-251 as amended 2026-12-13, #196)
+- [ ] Issues #36, #37, #65, #67, #70, #71, #75, #110, #132, #146, #161, #162, #184 and #196 are closed, each by a merged fix, or by a recorded decision the owner made in the phase design. One exception: #184 may stay open if the phase 7.5 design proves the cause upstream, the upstream issue is linked from #184, and the upgrade page lists it as a known issue
+- [ ] No public type in the five packages is a concrete implementation that callers only reach through an interface and DI, unless the phase 7.2 design names it as deliberate API; code generation returns `Result<T, AriadneError>` and AGENTS.md no longer says it is non-Result
+- [ ] The docs site has an "Upgrading to 1.0" page listing every breaking change since 0.9.8, API or not (pack loading, exit codes, report output, telemetry names), each with what the user sees and the fix; each phase that breaks something adds its entry in its own PR, and every suppression entry and contract diff has one
+- [ ] Release 1.0.0 is published by release-please and all five packages are on nuget.org at 1.0.0; the Outline product page for Ariadne.NET lists the capabilities and the current release (ADR-262)
+
+### Phase 7.1: Interaction contract and API validation [status: pending]
+**Goal:** Generate `docs/contract/` (public API per package with PublicApiGenerator, `mcp-tools.json` from `tools/list`, `cli.txt` from the help output, a README) with a CI staleness check, and turn on package validation against the last release with the parameter-name rule and the suppression-marker check, plus a check of `cli.txt` and `mcp-tools.json` against the last release, and start the "Upgrading to 1.0" page that later phases add to (#162, ADR-262, ADR-252; Rag.NET is the template).
+**Surface:** Infra
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.2: Public API surface [status: pending]
+**Goal:** Make public implementation types internal where callers only need the interface and DI, move code generation to `Result<T, AriadneError>`, and record in the phase design which types stay public as the 1.0 promise.
+**Surface:** Refactor
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.3: Pack format freeze [status: pending]
+**Goal:** Settle the pack format's open semantics before it freezes: child-pack amendments, `locked` and empty retargets (#36), loader messages, duplicate roles and file size (#37), glob checks for packs built in code (#110), the loader and schema agreeing on empty selector lists (#146), and target-side vacuity (#65), and add the CI check that packs kept as fixtures from the last release still load.
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.4: CLI and report contract [status: pending]
+**Goal:** A usage error gets its own exit code, separate from violations (#70), and a SARIF result without a source location still shows in GitHub code scanning (#71), and CI checks the JSON report and SARIF output against fixtures from the last release.
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.5: Load reliability [status: pending]
+**Goal:** Loading a solution does not hang on Windows (#184), works next to a side-by-side .NET 11 SDK (#75), reports a missing build host as an error instead of throwing (#67), and builds without the 13 MSBuild warnings (#132).
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.6: net11.0 target [status: pending]
+**Goal:** The libraries and the tool target net10.0 and net11.0 with runtime package references per target framework (#196, ADR-251).
+**Surface:** Infra
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.7: Telemetry conventions [status: pending]
+**Goal:** Activity source, span, metric and attribute names follow the product-line telemetry conventions (#161).
+**Surface:** Backend
+**HelpWanted:** no
+**Plan:** _to be written_
+
+### Phase 7.8: Release 1.0.0 [status: pending]
+**Goal:** The "Upgrading to 1.0" page, README and docs site describe 1.0, the Outline product page is current, and release-please releases 1.0.0.
+**Surface:** Docs
 **HelpWanted:** no
 **Plan:** _to be written_
