@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.9](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.8...v0.9.9) (2026-12-18)
+
+
+### Bug Fixes
+
+* register the MCP tools explicitly and record the Native AOT scope in ADR-271 ([51029eb](https://github.com/MarcelRoozekrans/Ariadne.NET/commit/51029eb9b8741c4072afba2bba0dc6a24bb82f2e))
+
 ## [0.9.8](https://github.com/MarcelRoozekrans/Ariadne.NET/compare/v0.9.7...v0.9.8) (2026-12-13)
 
 
